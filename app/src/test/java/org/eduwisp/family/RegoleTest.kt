@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+package org.eduwisp.family
+
+import org.eduwisp.family.api.Esito
+import org.eduwisp.family.api.FamilyApi
+import org.eduwisp.family.api.Posizione
+import org.eduwisp.family.api.UsoApp
+import org.eduwisp.family.regole.Decisore
+import org.eduwisp.family.regole.Evento
+import org.eduwisp.family.regole.Motivo
+import org.eduwisp.family.regole.Pin
+import org.eduwisp.family.regole.Protezione
+import org.eduwisp.family.regole.Regole
+import org.eduwisp.family.regole.Uso
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalTime
+
+/** Solo dati fittizi. */
+class RegoleTest {
+    private val json = """
+        {"versione":3,"figlio":"Luca","familiari":["madre","padre"],"limite_giornaliero":60,
+         "tempo_extra_oggi":15,"notte_dalle":"22:00","notte_fino":"07:00",
+         "app_bloccate":["com.example.gioco"],"limiti_app":{"com.example.video":30},
+         "sempre_consentite":["com.example.scuola"],"pausa_fino":null,"posizione":true,
+         "maggiorenne":false,"consenso_posizione":null,"rimozione_consentita":false}
+    """.trimIndent()
+    private val regole = Regole.da(JSONObject(json))
+    private val mezzogiorno = LocalTime.of(12, 0)
+    private val ora = Instant.parse("2026-11-29T11:00:00Z")
+
+    @Test
+    fun letturaERiscrittura() {
+        assertEquals(60, regole.limiteGiornaliero)
+        assertEquals(LocalTime.of(22, 0), regole.notteDalle)
+        assertEquals(mapOf("com.example.video" to 30), regole.limitiApp)
+        assertTrue(regole.protetta)
+        assertEquals(regole, Regole.da(regole.json()))
+    }
+
+    @Test
+    fun appBloccataELimiti() {
+        assertEquals(Motivo.BLOCCATA, Decisore.valuta("com.example.gioco", regole, emptyMap(), mezzogiorno, ora))
+        assertNull(Decisore.valuta("com.example.video", regole, mapOf("com.example.video" to 29 * 60L), mezzogiorno, ora))
+        assertEquals(
+            Motivo.LIMITE_APP,
+            Decisore.valuta("com.example.video", regole, mapOf("com.example.video" to 30 * 60L), mezzogiorno, ora),
+        )
+        // 60 minuti + 15 extra per tutte le app; le sempre consentite non contano.
+        val uso = mapOf("com.example.a" to 50 * 60L, "com.example.b" to 25 * 60L, "com.example.scuola" to 3600L)
+        assertEquals(0L, Decisore.rimanenti(uso, regole))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, Decisore.valuta("com.example.c", regole, uso, mezzogiorno, ora))
+        assertNull(Decisore.valuta("com.example.scuola", regole, uso, mezzogiorno, ora))
+    }
+
+    @Test
+    fun notteAttraversoLaMezzanotte() {
+        assertTrue(Decisore.inNotte(regole, LocalTime.of(23, 30)))
+        assertTrue(Decisore.inNotte(regole, LocalTime.of(6, 59)))
+        assertFalse(Decisore.inNotte(regole, LocalTime.of(7, 0)))
+        val pomeriggio = regole.copy(notteDalle = LocalTime.of(14, 0), notteFino = LocalTime.of(16, 0))
+        assertTrue(Decisore.inNotte(pomeriggio, LocalTime.of(15, 0)))
+        assertFalse(Decisore.inNotte(pomeriggio, LocalTime.of(16, 30)))
+    }
+
+    @Test
+    fun pausaETelefonoSempreDisponibile() {
+        val pausa = regole.copy(pausaFino = ora.plusSeconds(600))
+        assertEquals(Motivo.PAUSA, Decisore.valuta("com.example.a", pausa, emptyMap(), mezzogiorno, ora))
+        assertNull(Decisore.valuta("com.example.a", pausa, emptyMap(), mezzogiorno, ora.plusSeconds(601)))
+        // Chiamare e la schermata iniziale non si bloccano mai.
+        assertNull(Decisore.valuta("com.android.dialer", pausa, emptyMap(), mezzogiorno, ora))
+        assertNull(Decisore.valuta("com.example.home", pausa, emptyMap(), mezzogiorno, ora, setOf("com.example.home")))
+    }
+
+    @Test
+    fun pausaConFusoOrario() {
+        val r = Regole.da(JSONObject(json).put("pausa_fino", "2026-11-29T12:30:00+01:00"))
+        assertEquals(Instant.parse("2026-11-29T11:30:00Z"), r.pausaFino)
+    }
+
+    @Test
+    fun maggiorenneNonProtetto() {
+        assertFalse(regole.copy(maggiorenne = true).protetta)
+        assertFalse(regole.copy(rimozioneConsentita = true).protetta)
+    }
+
+    @Test
+    fun tempoInPrimoPiano() {
+        val e = listOf(
+            Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 1_000),
+            Evento("b", Evento.Tipo.IN_PRIMO_PIANO, 61_000), // a: 60 s
+            Evento("b", Evento.Tipo.IN_SECONDO_PIANO, 181_000), // b: 120 s
+            Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 200_000),
+            Evento("a", Evento.Tipo.SCHERMO_SPENTO, 230_000), // a: +30 s
+            Evento("c", Evento.Tipo.IN_PRIMO_PIANO, 290_000), // c fino alla fine: 10 s
+        )
+        assertEquals(mapOf("a" to 90L, "b" to 120L, "c" to 10L), Uso.secondi(e, 0, 300_000))
+        // Un'app aperta prima di mezzanotte conta da mezzanotte.
+        assertEquals(mapOf("a" to 50L), Uso.secondi(listOf(Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 0)), 10_000, 60_000))
+    }
+
+    @Test
+    fun schermateDaProteggere() {
+        assertTrue(Protezione.daProteggere("com.android.settings", listOf("EduWISP Controllo familiare", "Disinstalla", "Arresto forzato")))
+        assertTrue(Protezione.daProteggere("com.google.android.packageinstaller", listOf("EduWISP Controllo familiare", "Vuoi disinstallare questa app?")))
+        assertTrue(Protezione.daProteggere("com.android.settings", listOf("Usa EduWISP Controllo familiare")))
+        // Altre app nelle impostazioni, o il nostro nome fuori dalle impostazioni: nessun blocco.
+        assertFalse(Protezione.daProteggere("com.android.settings", listOf("Gioco", "Disinstalla")))
+        assertFalse(Protezione.daProteggere("com.example.chat", listOf("EduWISP Controllo familiare disinstalla")))
+        // App in italiano, sistema in inglese: il nome nelle Impostazioni è quello inglese.
+        assertTrue(Protezione.daProteggere("com.android.settings", listOf("EduWISP Family Control", "Uninstall")))
+    }
+
+    @Test
+    fun pin() {
+        assertTrue(Pin.valido("1234"))
+        assertFalse(Pin.valido("12a4"))
+        assertFalse(Pin.valido("123"))
+        val h = Pin.hash("2468")
+        assertTrue(Pin.verifica("2468", h))
+        assertFalse(Pin.verifica("2469", h))
+        assertFalse(Pin.verifica("2468", null))
+        assertFalse(Pin.verifica("2468", "rotto"))
+    }
+
+    @Test
+    fun api() {
+        val chiamate = mutableListOf<Triple<String, String?, String?>>()
+        val api = FamilyApi("https://demo.example/", { "tel.segreto" }) { metodo, url, token, corpo ->
+            chiamate += Triple("$metodo $url", token, corpo)
+            200 to json
+        }
+        val r = api.stato(Posizione(40.66, 16.6, 20), listOf(UsoApp("com.example.video", "Video", 1200)), mapOf("admin" to true), "0.1.0")
+        assertTrue(r is Esito.Ok && r.valore.figlio == "Luca")
+        val (url, token, corpo) = chiamate.single()
+        assertEquals("POST https://demo.example/api/family/v1/telefono/stato", url)
+        assertEquals("tel.segreto", token)
+        val c = JSONObject(corpo!!)
+        assertEquals(40.66, c.getJSONObject("posizione").getDouble("lat"), 0.0)
+        assertEquals(1200, c.getJSONArray("uso").getJSONObject(0).getInt("secondi"))
+        assertTrue(c.getJSONObject("protezioni").getBoolean("admin"))
+        // Senza posizione il campo non c'è proprio.
+        api.stato(null, emptyList(), emptyMap(), "0.1.0")
+        assertFalse(JSONObject(chiamate.last().third!!).has("posizione"))
+    }
+
+    @Test
+    fun erroriDellApi() {
+        val api = FamilyApi("https://demo.example", { null }) { _, _, _, _ -> 403 to """{"errore":"Codice non valido o scaduto."}""" }
+        assertEquals(Esito.Errore(403, "Codice non valido o scaduto."), api.collega("X", "m", "v"))
+        val offline = FamilyApi("https://demo.example", { null }) { _, _, _, _ -> throw IOException("rete assente") }
+        assertTrue(offline.regole() is Esito.Rete)
+    }
+}

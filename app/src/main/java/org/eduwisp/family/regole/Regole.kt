@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+package org.eduwisp.family.regole
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
+
+/** Regole ricevute da `GET /api/family/v1/telefono/regole` (ADR-0024). */
+data class Regole(
+    val versione: Int = 0,
+    val figlio: String = "",
+    val familiari: List<String> = emptyList(),
+    /** Minuti al giorno per tutte le app insieme; null = nessun limite. */
+    val limiteGiornaliero: Int? = null,
+    val tempoExtraOggi: Int = 0,
+    val notteDalle: LocalTime? = null,
+    val notteFino: LocalTime? = null,
+    val appBloccate: Set<String> = emptySet(),
+    val limitiApp: Map<String, Int> = emptyMap(),
+    val sempreConsentite: Set<String> = emptySet(),
+    val pausaFino: Instant? = null,
+    /** Se il telefono deve inviare la posizione (sempre sotto i 18 anni, poi solo con consenso). */
+    val posizione: Boolean = true,
+    val maggiorenne: Boolean = false,
+    val consensoPosizione: Boolean? = null,
+    /** Il familiare ha confermato la disinstallazione, oppure il figlio ha 18 anni. */
+    val rimozioneConsentita: Boolean = false,
+) {
+    /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
+    val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
+
+    fun json(): JSONObject = JSONObject()
+        .put("versione", versione)
+        .put("figlio", figlio)
+        .put("familiari", JSONArray(familiari))
+        .put("limite_giornaliero", limiteGiornaliero ?: JSONObject.NULL)
+        .put("tempo_extra_oggi", tempoExtraOggi)
+        .put("notte_dalle", notteDalle?.let(::ora) ?: JSONObject.NULL)
+        .put("notte_fino", notteFino?.let(::ora) ?: JSONObject.NULL)
+        .put("app_bloccate", JSONArray(appBloccate.sorted()))
+        .put("limiti_app", JSONObject(limitiApp))
+        .put("sempre_consentite", JSONArray(sempreConsentite.sorted()))
+        .put("pausa_fino", pausaFino?.toString() ?: JSONObject.NULL)
+        .put("posizione", posizione)
+        .put("maggiorenne", maggiorenne)
+        .put("consenso_posizione", consensoPosizione ?: JSONObject.NULL)
+        .put("rimozione_consentita", rimozioneConsentita)
+
+    companion object {
+        private fun ora(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
+
+        fun da(j: JSONObject): Regole = Regole(
+            versione = j.optInt("versione"),
+            figlio = j.optString("figlio"),
+            familiari = j.optJSONArray("familiari").stringhe(),
+            limiteGiornaliero = j.intero("limite_giornaliero"),
+            tempoExtraOggi = j.optInt("tempo_extra_oggi"),
+            notteDalle = j.orario("notte_dalle"),
+            notteFino = j.orario("notte_fino"),
+            appBloccate = j.optJSONArray("app_bloccate").stringhe().toSet(),
+            limitiApp = j.optJSONObject("limiti_app")?.let { o ->
+                o.keys().asSequence().mapNotNull { k -> o.optInt(k, -1).takeIf { it >= 0 }?.let { k to it } }.toMap()
+            }.orEmpty(),
+            sempreConsentite = j.optJSONArray("sempre_consentite").stringhe().toSet(),
+            pausaFino = j.istante("pausa_fino"),
+            posizione = j.optBoolean("posizione", true),
+            maggiorenne = j.optBoolean("maggiorenne"),
+            consensoPosizione = if (j.isNull("consenso_posizione")) null else j.optBoolean("consenso_posizione"),
+            rimozioneConsentita = j.optBoolean("rimozione_consentita"),
+        )
+
+        private fun JSONArray?.stringhe(): List<String> =
+            if (this == null) emptyList() else (0 until length()).map { getString(it) }
+
+        private fun JSONObject.testo(nome: String): String? =
+            if (!has(nome) || isNull(nome)) null else optString(nome).takeIf { it.isNotBlank() }
+
+        private fun JSONObject.intero(nome: String): Int? =
+            if (!has(nome) || isNull(nome)) null else optInt(nome)
+
+        private fun JSONObject.orario(nome: String): LocalTime? = testo(nome)?.let {
+            try {
+                LocalTime.parse(it)
+            } catch (e: DateTimeParseException) {
+                null
+            }
+        }
+
+        private fun JSONObject.istante(nome: String): Instant? = testo(nome)?.let {
+            try {
+                OffsetDateTime.parse(it).toInstant()
+            } catch (e: DateTimeParseException) {
+                try {
+                    Instant.parse(it)
+                } catch (e2: DateTimeParseException) {
+                    null
+                }
+            }
+        }
+    }
+}

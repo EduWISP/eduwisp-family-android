@@ -1,0 +1,54 @@
+# publiccode.yml — metadati per il catalogo Developers Italia / metadata for the Developers Italia catalogue
+publiccodeYmlVersion: "0"
+
+name: eduwisp-family-android
+url: "https://github.com/EduWISP/eduwisp-family-android"
+landingURL: "https://eduwisp.org/docs/decisioni/0024-controllo-familiare-completo/"
+platforms:
+  - android
+
+categories:
+  - it-asset-management
+  - it-management
+
+developmentStatus: concept
+softwareType: "standalone/mobile"
+
+intendedAudience:
+  scope:
+    - education
+  countries:
+    - IT
+
+description:
+  it:
+    shortDescription: "EduWISP — Controllo familiare sul telefono del figlio"
+    longDescription: "App Android per il telefono personale del figlio, se la famiglia lo sceglie: posizione attuale (senza storico), tempo d'uso, limiti, orari notturni, pausa immediata, richieste di tempo extra e protezione dalla disinstallazione con il PIN del genitore. Mai nascosta: una notifica sempre visibile dice chi vede la posizione; dai 18 anni la posizione si condivide solo con il consenso del ragazzo. Fa parte di EduWISP, piattaforma open source e gratuita per la gestione dei dispositivi digitali delle scuole, con MDM, gestione scolastica, Family Control e prevenzione del cyberbullismo. Il progetto è nelle prime fasi di sviluppo e rispetta come vincolo bloccante il GDPR e la normativa italiana su privacy e minori. Documentazione: https://eduwisp.org/docs/"
+    documentation: "https://eduwisp.org/docs/"
+    features:
+      - "Posizione attuale, tempo d'uso, limiti e pausa sul telefono del figlio"
+  en:
+    shortDescription: "EduWISP — Family control on the child's phone"
+    longDescription: "Android app for the child's personal phone, if the family chooses it: current location (no history), usage time, limits, bedtime, instant pause, extra-time requests and uninstall protection with the parent PIN. Never hidden: a permanent notification says who sees the location; from 18, location is shared only with the young person's consent. Part of EduWISP, a free and open-source platform to manage school digital devices, with MDM, school management, family control and cyberbullying prevention. The project is in early development and treats GDPR and Italian law on privacy and minors as a blocking constraint. Documentation: https://eduwisp.org/docs/en/"
+    documentation: "https://eduwisp.org/docs/en/"
+    features:
+      - "Current location, usage time, limits and pause on the child's phone"
+
+legal:
+  license: AGPL-3.0-or-later
+  mainCopyrightOwner: Michele Salerno
+
+organisation:
+  name: EduWISP
+  uri: "https://github.com/EduWISP"
+
+maintenance:
+  type: community
+  contacts:
+    - name: Michele Salerno
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - it
+    - en

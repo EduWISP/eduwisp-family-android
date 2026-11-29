@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+package org.eduwisp.family.servizio
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import org.eduwisp.family.Archivio
+import org.eduwisp.family.R
+import org.eduwisp.family.Telefono
+import org.eduwisp.family.regole.Decisore
+import org.eduwisp.family.regole.Protezione
+import org.eduwisp.family.ui.BloccoActivity
+import java.time.Instant
+import java.time.LocalTime
+
+/**
+ * Servizio di accessibilità (ADR-0024). Due compiti, dichiarati al figlio nella descrizione:
+ * 1. applica le regole: se l'app in primo piano non è consentita adesso, torna alla schermata
+ *    iniziale e mostra perché;
+ * 2. protegge l'app: copre con il PIN del familiare le schermate da cui si potrebbe toglierla.
+ *
+ * Legge solo il nome dell'app in primo piano e, nelle Impostazioni, i testi della schermata.
+ * Non registra né invia ciò che il figlio scrive o legge.
+ */
+class Guardiano : AccessibilityService() {
+    private lateinit var archivio: Archivio
+    private val principale = Handler(Looper.getMainLooper())
+    private var attuale: String? = null
+    private var avvio: Set<String> = emptySet()
+    private var ultimoControlloTesti = 0L
+    private val nomi by lazy {
+        Protezione.NOMI + getString(R.string.app_name) + packageManager.getApplicationLabel(applicationInfo).toString()
+    }
+
+    private val ricontrollo = object : Runnable {
+        override fun run() {
+            attuale?.let(::controllaApp)
+            principale.postDelayed(this, 30_000)
+        }
+    }
+
+    override fun onServiceConnected() {
+        archivio = Archivio(this)
+        // Schermata iniziale e tastiere: non si bloccano mai.
+        avvio = Telefono.avvio(this) + Telefono.tastiere(this)
+        ServizioControllo.avvia(this)
+        principale.postDelayed(ricontrollo, 30_000)
+    }
+
+    override fun onDestroy() {
+        principale.removeCallbacks(ricontrollo)
+        super.onDestroy()
+    }
+
+    override fun onInterrupt() = Unit
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (!::archivio.isInitialized || !archivio.collegato) return
+        val pacchetto = event.packageName?.toString() ?: return
+        if (pacchetto == packageName) return
+
+        if (pacchetto in Protezione.IMPOSTAZIONI) {
+            val adesso = System.currentTimeMillis()
+            // I cambi di contenuto arrivano a raffica: al massimo un controllo ogni 300 ms.
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && adesso - ultimoControlloTesti < 300) return
+            ultimoControlloTesti = adesso
+            if (archivio.protetta && !archivio.sbloccato() &&
+                Protezione.daProteggere(pacchetto, testi(rootInActiveWindow), nomi)
+            ) {
+                Log.i(TAG, "schermata protetta: $pacchetto")
+                // La schermata del PIN copre le impostazioni; senza PIN si torna alla Home.
+                startActivity(BloccoActivity.pin(this))
+                return
+            }
+        }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pacchetto != "com.android.systemui") {
+            attuale = pacchetto
+            controllaApp(pacchetto)
+        }
+    }
+
+    private fun controllaApp(pacchetto: String) {
+        val regole = archivio.regole
+        if (Decisore.esente(pacchetto, regole, avvio)) return
+        val motivo = Decisore.valuta(
+            pacchetto,
+            regole,
+            Telefono.usoOggi(this),
+            LocalTime.now(),
+            Instant.now(),
+            avvio,
+        ) ?: return
+        Log.i(TAG, "bloccata $pacchetto: $motivo")
+        // La schermata di blocco copre l'app e spiega il perché; il suo tasto porta alla Home.
+        attuale = null
+        startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto)))
+    }
+
+    private fun testi(radice: AccessibilityNodeInfo?, max: Int = 400): List<String> {
+        val esito = ArrayList<String>()
+        val coda = ArrayDeque<AccessibilityNodeInfo>()
+        radice?.let(coda::add)
+        while (coda.isNotEmpty() && esito.size < max) {
+            val n = coda.removeFirst()
+            n.text?.let { esito += it.toString() }
+            n.contentDescription?.let { esito += it.toString() }
+            for (i in 0 until n.childCount) n.getChild(i)?.let(coda::add)
+        }
+        return esito
+    }
+
+    companion object {
+        private const val TAG = "EduWispGuardiano"
+
+        fun apriImpostazioni(): Intent = Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+}

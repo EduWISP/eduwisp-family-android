@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<resources>
+    <string name="app_name">EduWISP Controllo familiare</string>
+
+    <!-- Notifica sempre visibile -->
+    <string name="canale_controllo">Controllo familiare attivo</string>
+    <string name="canale_controllo_descrizione">Ti ricorda sempre che il controllo familiare è attivo e chi vede la posizione.</string>
+    <string name="notifica_titolo">Controllo familiare attivo</string>
+    <string name="notifica_posizione">%1$s vede dove sei adesso. Tocca per le regole.</string>
+    <string name="notifica_senza_posizione">Regole di %1$s attive. La posizione non è condivisa.</string>
+    <string name="i_tuoi_familiari">la tua famiglia</string>
+
+    <!-- Descrizioni per Android -->
+    <string name="guardiano_sintesi">Applica le regole della famiglia e protegge l\'app.</string>
+    <string name="guardiano_descrizione">Serve solo a due cose: sapere quale app è aperta, per applicare orari e limiti decisi dalla famiglia, e chiedere il PIN del genitore prima delle schermate che toglierebbero l\'app. Non legge né invia messaggi, foto o quello che scrivi.</string>
+    <string name="admin_spiegazione">Così l\'app non si può disinstallare senza il genitore. Non può cancellare né bloccare il telefono.</string>
+    <string name="admin_disattivazione">Per togliere il controllo familiare serve il genitore. Riceverà un avviso.</string>
+
+    <!-- Collegamento -->
+    <string name="collega_titolo">Colleghiamo il telefono</string>
+    <string name="collega_punto_posizione">La famiglia vede dove si trova il telefono adesso. Nessuno storico.</string>
+    <string name="collega_punto_tempo">Orari e limiti per le app, decisi insieme.</string>
+    <string name="collega_punto_visibile">Mai nascosta: una notifica lo ricorda sempre.</string>
+    <string name="collega_punto_privato">Messaggi, foto e quello che scrivi restano privati.</string>
+    <string name="collega_istruzioni">Il genitore apre EduWISP Famiglia → Controllo familiare → «Collega un telefono» e legge il codice. Vale 15 minuti.</string>
+    <string name="codice">Codice di 10 caratteri</string>
+    <string name="collega">Collega</string>
+    <string name="attendi">Un momento…</string>
+    <string name="opzioni_avanzate">Opzioni avanzate</string>
+    <string name="server">Indirizzo del server</string>
+    <string name="server_aiuto">Cambialo solo se la tua scuola o associazione ti ha dato un altro indirizzo.</string>
+
+    <!-- Configurazione guidata -->
+    <string name="passo_di">Passo %1$d di %2$d</string>
+    <string name="avanti">Avanti</string>
+    <string name="attiva">Attiva</string>
+    <string name="salta">Salta</string>
+    <string name="pin_nuovo_titolo">Scegli il PIN del genitore</string>
+    <string name="pin_nuovo_spiegazione">Servirà per togliere l\'app o cambiarne le impostazioni sul telefono di %1$s. Da 4 a 8 cifre, da non dire al figlio.</string>
+    <string name="pin_nuovo">PIN</string>
+    <string name="pin_ripeti">Ripeti il PIN</string>
+    <string name="pin_diversi">I due PIN sono diversi.</string>
+
+    <string name="perm_notifiche">Notifiche</string>
+    <string name="perm_notifiche_perche">Per la notifica che ricorda al figlio che il controllo è attivo.</string>
+    <string name="perm_notifiche_come">Tocca «Attiva», poi «Consenti».</string>
+    <string name="perm_posizione">Posizione</string>
+    <string name="perm_posizione_perche">Per vedere dove si trova il telefono adesso. Il server tiene solo l\'ultima posizione.</string>
+    <string name="perm_posizione_come">Tocca «Attiva», poi «Mentre usi l\'app» e lascia accesa «Posizione precisa».</string>
+    <string name="perm_posizione_sempre">Posizione sempre</string>
+    <string name="perm_posizione_sempre_perche">Così la posizione si aggiorna anche quando l\'app è chiusa.</string>
+    <string name="perm_posizione_sempre_come">Tocca «Attiva», scegli «Consenti sempre» e torna indietro.</string>
+    <string name="perm_uso">Tempo d\'uso delle app</string>
+    <string name="perm_uso_perche">Per contare i minuti di ogni app. Solo i minuti, non cosa si fa.</string>
+    <string name="perm_uso_come">Tocca «Attiva», accendi l\'interruttore e torna indietro.</string>
+    <string name="perm_accessibilita">Regole e protezione</string>
+    <string name="perm_accessibilita_perche">Per applicare orari e limiti, e chiedere il PIN prima di togliere l\'app.</string>
+    <string name="perm_accessibilita_come">Tocca «Attiva», scegli «EduWISP Controllo familiare», accendi l\'interruttore e conferma.</string>
+    <string name="perm_admin">Blocco della disinstallazione</string>
+    <string name="perm_admin_perche">Così l\'app non si può togliere senza il genitore. Non può cancellare né bloccare il telefono.</string>
+    <string name="perm_admin_come">Tocca «Attiva», poi «Attiva questa app di amministrazione».</string>
+    <string name="perm_batteria">Sempre attiva</string>
+    <string name="perm_batteria_perche">Consigliato: evita che Android chiuda l\'app per risparmiare batteria.</string>
+    <string name="perm_batteria_come">Tocca «Attiva», poi «Consenti».</string>
+    <string name="impostazioni_limitate">Android dice «impostazione limitata»? Apri le informazioni dell\'app, tocca ⋮ in alto e scegli «Consenti impostazioni limitate». Poi riprova.</string>
+    <string name="apri_info_app">Apri le informazioni dell\'app</string>
+    <string name="pronto_titolo">Tutto pronto!</string>
+    <string name="pronto_spiegazione">Il controllo familiare di %1$s è attivo. Le regole si cambiano dall\'app EduWISP Famiglia.</string>
+    <string name="inizia">Inizia</string>
+
+    <!-- Schermata del figlio -->
+    <string name="ciao">Ciao %1$s!</string>
+    <string name="aggiorna">Aggiorna</string>
+    <string name="tutto_a_posto">Tutto a posto</string>
+    <string name="protezioni_mancanti">Qualcosa è spento e la tua famiglia riceve un avviso. Riaccendilo:</string>
+    <string name="riattiva">Riattiva: %1$s</string>
+    <string name="ora_pausa">Telefono in pausa fino alle %1$s.</string>
+    <string name="ora_notte">È notte: le app si riaprono alle %1$s.</string>
+    <string name="oggi">Oggi</string>
+    <string name="ti_restano">Ti restano %1$s</string>
+    <string name="usato_di">Usati %1$s su %2$s</string>
+    <string name="usato_senza_limite">usati oggi, senza limite</string>
+    <string name="extra_oggi">Con %1$d minuti in più di oggi</string>
+    <string name="chiedi_tempo_extra">Chiedi più tempo</string>
+    <string name="extra_quanto">Quanto tempo ti serve?</string>
+    <string name="extra_nota">Per cosa? (facoltativo)</string>
+    <string name="extra_chiedi">Puoi chiedere più tempo alla tua famiglia:</string>
+    <string name="extra_inviata">Richiesta inviata! La tua famiglia riceve un avviso.</string>
+    <string name="invia">Invia</string>
+    <string name="minuti">%1$d min</string>
+    <string name="regole">Le tue regole</string>
+    <string name="regola_limite">%1$s al giorno in tutto</string>
+    <string name="regola_notte">Di notte, dalle %1$s alle %2$s, app in pausa</string>
+    <string name="regola_bloccate">Non disponibili: %1$s</string>
+    <string name="regola_limite_app">%1$s: %2$s al giorno</string>
+    <string name="nessuna_regola">Nessuna regola per ora.</string>
+    <string name="sempre_possibile">Puoi sempre telefonare, anche ai numeri di emergenza.</string>
+    <string name="chi_vede">Chi vede questo telefono</string>
+    <string name="vedono_con_posizione">%1$s</string>
+    <string name="vedono_senza_posizione">%1$s, ma senza la posizione</string>
+    <string name="cosa_vedono">Cosa vedono e cosa no</string>
+    <string name="meno_dettagli">Nascondi</string>
+    <string name="vedono_elenco">✓ Dove si trova il telefono adesso (solo l\'ultima posizione)\n✓ Quanto usi ogni app\n✓ Se le protezioni sono accese</string>
+    <string name="non_vedono">✗ Messaggi, foto, chiamate\n✗ Siti visitati e quello che scrivi\n✗ Lo storico dei luoghi</string>
+    <string name="maggiorenne_titolo">Hai 18 anni: decidi tu</string>
+    <string name="consenso_posizione">Condividi la posizione</string>
+    <string name="maggiorenne_spiegazione">La posizione si condivide solo se lo vuoi. Puoi anche togliere l\'app quando vuoi.</string>
+    <string name="altro">Altro</string>
+    <string name="chiedi_rimozione">Chiedi di togliere l\'app</string>
+    <string name="rimozione_inviata">Richiesta inviata alla tua famiglia.</string>
+    <string name="rimozione_consentita">Il permesso c\'è: puoi togliere l\'app.</string>
+    <string name="disinstalla">Togli l\'app</string>
+    <string name="area_genitore">Area genitore</string>
+    <string name="area_genitore_spiegazione">Solo per il genitore: inserisci il PIN.</string>
+    <string name="sblocca_impostazioni">Sblocca le impostazioni per 5 minuti</string>
+    <string name="consenti_rimozione">Permetti di togliere l\'app</string>
+    <string name="cambia_pin">Cambia il PIN</string>
+    <string name="ultimo_contatto">Ultimo aggiornamento: %1$s</string>
+    <string name="mai">mai</string>
+
+    <!-- Blocco e PIN -->
+    <string name="blocco_pausa_titolo">Pausa</string>
+    <string name="blocco_pausa">La tua famiglia ha messo il telefono in pausa fino alle %1$s.</string>
+    <string name="blocco_notte_titolo">È ora di riposare</string>
+    <string name="blocco_notte">Le app si riaprono alle %1$s. Buonanotte!</string>
+    <string name="blocco_app_titolo">App non disponibile</string>
+    <string name="blocco_app">%1$s non è tra le app permesse dalla tua famiglia.</string>
+    <string name="blocco_limite_titolo">Tempo finito</string>
+    <string name="blocco_limite_app">Per oggi hai finito il tempo di %1$s.</string>
+    <string name="blocco_limite">Per oggi hai finito il tempo delle app.</string>
+    <string name="torna_home">Torna alla schermata iniziale</string>
+    <string name="pin_titolo">Serve il genitore</string>
+    <string name="pin_spiegazione">Da qui si potrebbe togliere il controllo familiare. Il genitore inserisce il PIN, altrimenti torna indietro.</string>
+    <string name="pin_familiare">PIN del genitore</string>
+    <string name="pin_sbagliato">PIN sbagliato.</string>
+    <string name="pin_attendi">Troppi tentativi: riprova tra %1$d secondi.</string>
+    <string name="pin_sbloccato">Impostazioni libere per 5 minuti.</string>
+
+    <string name="conferma">Conferma</string>
+    <string name="annulla">Annulla</string>
+    <string name="chiudi">Chiudi</string>
+    <string name="errore_rete">Nessuna connessione con il server. Riprova tra poco.</string>
+    <string name="basato_su">Basato su EduWISP — https://github.com/EduWISP · versione %1$s · software libero AGPL-3.0</string>
+</resources>

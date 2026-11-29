@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+package org.eduwisp.family.api
+
+import org.eduwisp.family.regole.Regole
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Esito di una chiamata all'API. */
+sealed interface Esito<out T> {
+    data class Ok<T>(val valore: T) : Esito<T>
+    data class Errore(val codice: Int, val messaggio: String) : Esito<Nothing>
+    data class Rete(val motivo: String) : Esito<Nothing>
+}
+
+/** Scambio HTTP: in produzione HttpURLConnection, nei test un finto. */
+fun interface Trasporto {
+    @Throws(IOException::class)
+    fun scambia(metodo: String, url: String, token: String?, corpo: String?): Pair<Int, String>
+}
+
+class HttpTrasporto(private val timeoutMs: Int = 20_000) : Trasporto {
+    override fun scambia(metodo: String, url: String, token: String?, corpo: String?): Pair<Int, String> {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = metodo
+            c.connectTimeout = timeoutMs
+            c.readTimeout = timeoutMs
+            c.instanceFollowRedirects = false
+            c.setRequestProperty("Accept", "application/json")
+            token?.let { c.setRequestProperty("Authorization", "Bearer $it") }
+            if (corpo != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                c.outputStream.use { it.write(corpo.toByteArray(Charsets.UTF_8)) }
+            }
+            val codice = c.responseCode
+            val testo = (if (codice >= 400) c.errorStream else c.inputStream)?.use {
+                it.readBytes().toString(Charsets.UTF_8)
+            } ?: ""
+            return codice to testo
+        } finally {
+            c.disconnect()
+        }
+    }
+}
+
+data class Collegamento(val telefono: String, val token: String, val figlio: String)
+
+data class Posizione(val lat: Double, val lon: Double, val precisioneM: Int?)
+
+data class UsoApp(val pacchetto: String, val nome: String, val secondi: Long)
+
+/** Client dell'API `/api/family/v1/telefono/…` (eduwisp-family, ADR-0024). */
+class FamilyApi(
+    server: String,
+    private val token: () -> String?,
+    private val trasporto: Trasporto = HttpTrasporto(),
+) {
+    private val base = server.trimEnd('/') + "/api/family/v1/telefono/"
+
+    private fun <T> chiama(metodo: String, percorso: String, corpo: JSONObject?, leggi: (String) -> T): Esito<T> {
+        val (codice, testo) = try {
+            trasporto.scambia(metodo, base + percorso, token(), corpo?.toString())
+        } catch (e: IOException) {
+            return Esito.Rete(e.message ?: e.javaClass.simpleName)
+        }
+        return try {
+            if (codice in 200..299) {
+                Esito.Ok(leggi(testo))
+            } else {
+                val messaggio = testo.takeIf { it.isNotBlank() }?.let {
+                    JSONObject(it).let { j -> j.optString("errore").ifBlank { j.optString("detail") } }
+                }.orEmpty()
+                Esito.Errore(codice, messaggio.ifBlank { "Errore $codice" })
+            }
+        } catch (e: JSONException) {
+            Esito.Rete("risposta non valida (HTTP $codice)")
+        }
+    }
+
+    fun collega(codice: String, modello: String, versione: String): Esito<Collegamento> = chiama(
+        "POST",
+        "collega",
+        JSONObject().put("codice", codice).put("modello", modello).put("versione", versione),
+    ) { JSONObject(it).let { j -> Collegamento(j.getString("telefono"), j.getString("token"), j.getString("figlio")) } }
+
+    fun regole(): Esito<Regole> = chiama("GET", "regole", null) { Regole.da(JSONObject(it)) }
+
+    fun stato(
+        posizione: Posizione?,
+        uso: List<UsoApp>,
+        protezioni: Map<String, Boolean>,
+        versione: String,
+    ): Esito<Regole> {
+        val corpo = JSONObject()
+            .put("versione", versione)
+            .put("protezioni", JSONObject(protezioni))
+            .put(
+                "uso",
+                JSONArray(uso.map { JSONObject().put("pacchetto", it.pacchetto).put("nome", it.nome).put("secondi", it.secondi) }),
+            )
+        posizione?.let {
+            corpo.put(
+                "posizione",
+                JSONObject().put("lat", it.lat).put("lon", it.lon).put("precisione", it.precisioneM ?: JSONObject.NULL),
+            )
+        }
+        return chiama("POST", "stato", corpo) { Regole.da(JSONObject(it)) }
+    }
+
+    fun tempoExtra(minuti: Int, nota: String): Esito<Unit> =
+        chiama("POST", "tempo-extra", JSONObject().put("minuti", minuti).put("nota", nota)) { }
+
+    fun chiediRimozione(): Esito<Regole> = chiama("POST", "rimozione", JSONObject()) { Regole.da(JSONObject(it)) }
+
+    fun consensoPosizione(consenso: Boolean): Esito<Regole> =
+        chiama("POST", "consenso-posizione", JSONObject().put("consenso", consenso)) { Regole.da(JSONObject(it)) }
+}

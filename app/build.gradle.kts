@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "org.eduwisp.family"
+    compileSdk = 36
+
+    defaultConfig {
+        // App sul telefono personale del figlio (ADR-0024), fuori da Google Play.
+        applicationId = "org.eduwisp.family"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    androidResources {
+        // Lingua dell'app sceglibile nelle impostazioni di Android (13 e successivi).
+        generateLocaleConfig = true
+    }
+
+    buildTypes {
+        debug {
+            // Solo per provare con un server locale sull'emulatore (http://10.0.2.2:8000).
+            manifestPlaceholders["reteConfig"] = "@xml/network_security_config_debug"
+        }
+        release {
+            manifestPlaceholders["reteConfig"] = "@xml/network_security_config"
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+    }
+
+    // Build riproducibili: niente blocco di metadati delle dipendenze nell'APK.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons)
+    implementation(libs.compose.ui)
+    implementation(libs.androidx.activity.compose)
+    testImplementation(libs.junit)
+    // org.json reale per i test sulla JVM (in android.jar è solo uno stub).
+    testImplementation(libs.json)
+}
