@@ -45,6 +45,14 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <!--
+          App di monitoraggio per il controllo parentale (norme di Google Play sullo stalkerware):
+          Play Protect la riconosce e lo dice a chi usa il telefono. Va in tutte le versioni.
+        -->
+        <meta-data
+            android:name="isMonitoringTool"
+            android:value="child_monitoring" />
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
