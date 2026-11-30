@@ -37,10 +37,12 @@
     <string name="attiva">Attiva</string>
     <string name="salta">Salta</string>
     <string name="pin_nuovo_titolo">Scegli il PIN del genitore</string>
-    <string name="pin_nuovo_spiegazione">Servirà per togliere l\'app o cambiarne le impostazioni sul telefono di %1$s. Da 4 a 8 cifre, da non dire al figlio.</string>
+    <string name="pin_nuovo_spiegazione">Servirà per togliere l\'app o cambiarne le impostazioni sul telefono di %1$s. Almeno 6 cifre, da non dire al figlio.</string>
     <string name="pin_nuovo">PIN</string>
     <string name="pin_ripeti">Ripeti il PIN</string>
     <string name="pin_diversi">I due PIN sono diversi.</string>
+    <string name="pin_banale">Troppo facile da indovinare: evita cifre tutte uguali o in fila.</string>
+    <string name="pin_corto">Il PIN ha meno di 6 cifre: sceglierne uno più lungo qui sotto lo rende più sicuro.</string>
 
     <string name="perm_notifiche">Notifiche</string>
     <string name="perm_notifiche_perche">Per la notifica che ricorda al figlio che il controllo è attivo.</string>

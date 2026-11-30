@@ -49,6 +49,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -83,6 +88,7 @@ class Azioni(
     val consensoPosizione: (Boolean) -> Unit,
     val verificaPin: (String) -> Boolean,
     val attesaPin: () -> Long,
+    val pinCorto: () -> Boolean,
     val sbloccaImpostazioni: () -> Unit,
     val consentiRimozioneConPin: () -> Unit,
     val disinstalla: () -> Unit,
@@ -234,7 +240,10 @@ private fun NuovoPin(regole: Regole, salva: (String) -> Unit, modo: Modifier) {
         if (ripeti.length >= Pin.MIN && ripeti != pin) {
             item { Text(stringResource(R.string.pin_diversi), color = MaterialTheme.colorScheme.error) }
         }
-        item { BottoneGrande(stringResource(R.string.avanti), Pin.valido(pin) && pin == ripeti) { salva(pin) } }
+        if (Pin.valido(pin) && Pin.banale(pin)) {
+            item { Text(stringResource(R.string.pin_banale), color = MaterialTheme.colorScheme.error) }
+        }
+        item { BottoneGrande(stringResource(R.string.avanti), Pin.valido(pin) && !Pin.banale(pin) && pin == ripeti) { salva(pin) } }
     }
 }
 
@@ -507,6 +516,8 @@ private fun AreaGenitore(azioni: Azioni, chiudi: () -> Unit) {
     var aperta by rememberSaveable { mutableStateOf(false) }
     var errore by rememberSaveable { mutableStateOf(false) }
     var nuovo by rememberSaveable { mutableStateOf("") }
+    var verifica by remember { mutableStateOf(false) }
+    val ambito = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = chiudi,
         icon = { Icon(Icons.Default.Lock, contentDescription = null) },
@@ -531,10 +542,12 @@ private fun AreaGenitore(azioni: Azioni, chiudi: () -> Unit) {
                         Text(stringResource(R.string.consenti_rimozione))
                     }
                     Box(Modifier.height(4.dp))
+                    if (azioni.pinCorto()) Text(stringResource(R.string.pin_corto), color = MaterialTheme.colorScheme.error)
                     CampoPin(nuovo, { nuovo = it }, stringResource(R.string.pin_nuovo))
+                    if (Pin.valido(nuovo) && Pin.banale(nuovo)) Text(stringResource(R.string.pin_banale), color = MaterialTheme.colorScheme.error)
                     OutlinedButton(
                         onClick = { azioni.nuovoPin(nuovo); chiudi() },
-                        enabled = Pin.valido(nuovo),
+                        enabled = Pin.valido(nuovo) && !Pin.banale(nuovo),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.cambia_pin)) }
                 }
@@ -543,11 +556,16 @@ private fun AreaGenitore(azioni: Azioni, chiudi: () -> Unit) {
         confirmButton = {
             if (!aperta) {
                 Button(onClick = {
-                    if (azioni.verificaPin(pin)) aperta = true else {
-                        errore = true
-                        pin = ""
+                    verifica = true
+                    ambito.launch {
+                        val ok = withContext(Dispatchers.Default) { azioni.verificaPin(pin) }
+                        verifica = false
+                        if (ok) aperta = true else {
+                            errore = true
+                            pin = ""
+                        }
                     }
-                }, enabled = pin.length >= Pin.MIN) { Text(stringResource(R.string.conferma)) }
+                }, enabled = pin.length >= 4 && !verifica) { Text(stringResource(R.string.conferma)) }
             }
         },
         dismissButton = { TextButton(onClick = chiudi) { Text(stringResource(R.string.chiudi)) } },

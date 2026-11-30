@@ -56,9 +56,12 @@ class Archivio(context: Context) {
 
     val haPin: Boolean get() = prefs.getString("pin", null) != null
 
+    /** Il PIN in uso è più corto del minimo attuale: l'Area genitore suggerisce di cambiarlo. */
+    val pinCorto: Boolean get() = prefs.getBoolean("pin_corto", false)
+
     fun impostaPin(pin: String) {
-        require(Pin.valido(pin))
-        prefs.edit().putString("pin", Pin.hash(pin)).putInt("errori_pin", 0).apply()
+        require(Pin.valido(pin) && !Pin.banale(pin))
+        prefs.edit().putString("pin", Pin.hash(pin)).putInt("errori_pin", 0).putBoolean("pin_corto", false).apply()
     }
 
     /** Dopo 5 errori il PIN si blocca per un minuto, poi per tempi crescenti. */
@@ -67,8 +70,13 @@ class Archivio(context: Context) {
 
     fun verificaPin(pin: String, adesso: Long = System.currentTimeMillis()): Boolean {
         if (attesaPinMs(adesso) > 0) return false
-        if (Pin.verifica(pin, prefs.getString("pin", null))) {
-            prefs.edit().putInt("errori_pin", 0).apply()
+        val salvato = prefs.getString("pin", null)
+        if (Pin.verifica(pin, salvato)) {
+            val e = prefs.edit().putInt("errori_pin", 0)
+            // PIN impostato con i parametri vecchi: si ricalcola con quelli nuovi.
+            if (Pin.daAggiornare(salvato)) e.putString("pin", Pin.hash(pin))
+            e.putBoolean("pin_corto", pin.length < Pin.MIN)
+            e.apply()
             return true
         }
         val errori = prefs.getInt("errori_pin", 0) + 1

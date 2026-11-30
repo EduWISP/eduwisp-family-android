@@ -1,8 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-<!-- Solo nella build di debug: server locale dell'emulatore in chiaro, il resto HTTPS. -->
+<!--
+  Solo HTTPS e solo le autorità di certificazione di sistema: un certificato installato
+  dall'utente (o da chi ha messo le mani sul telefono) non basta a intercettare i dati dei
+  minori. Per i server del progetto (eduwisp.org) le chiavi delle radici ISRG di Let's Encrypt
+  sono fissate; il vincolo scade, così un cambio di catena non blocca mai l'app per sempre.
+  I server delle scuole, con domini loro, usano le autorità di sistema.
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">eduwisp.org</domain>
+        <pin-set expiration="2028-06-30">
+            <!-- ISRG Root X1 -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <!-- ISRG Root X2 -->
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <!-- ISRG Root YE -->
+            <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin>
+        </pin-set>
+    </domain-config>
+    <!-- Solo nella build di debug: server locale dell'emulatore in chiaro. -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
     </domain-config>

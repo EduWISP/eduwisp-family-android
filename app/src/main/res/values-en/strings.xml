@@ -33,10 +33,12 @@
     <string name="attiva">Turn on</string>
     <string name="salta">Skip</string>
     <string name="pin_nuovo_titolo">Choose the parent PIN</string>
-    <string name="pin_nuovo_spiegazione">It will be needed to remove the app or change its settings on %1$s\'s phone. 4 to 8 digits, not to be told to the child.</string>
+    <string name="pin_nuovo_spiegazione">It will be needed to remove the app or change its settings on %1$s\'s phone. At least 6 digits, not to be told to the child.</string>
     <string name="pin_nuovo">PIN</string>
     <string name="pin_ripeti">Repeat the PIN</string>
     <string name="pin_diversi">The two PINs differ.</string>
+    <string name="pin_banale">Too easy to guess: avoid all-same or sequential digits.</string>
+    <string name="pin_corto">The PIN has fewer than 6 digits: choosing a longer one below makes it safer.</string>
 
     <string name="perm_notifiche">Notifications</string>
     <string name="perm_notifiche_perche">For the notification reminding the child that control is active.</string>
