@@ -152,8 +152,14 @@ class MainActivity : ComponentActivity() {
             }
         },
         nuovoPin = { pin ->
-            archivio.impostaPin(pin)
-            ricalcola()
+            attesa.value = true
+            lavoro.execute {
+                archivio.impostaPin(pin) // PBKDF2: fuori dal thread dell'interfaccia
+                runOnUiThread {
+                    attesa.value = false
+                    ricalcola()
+                }
+            }
         },
         chiediPermesso = { p ->
             when (p) {
@@ -200,6 +206,7 @@ class MainActivity : ComponentActivity() {
         consensoPosizione = { si -> inSottofondo({ archivio.api().consensoPosizione(si) }) { archivio.regole = it } },
         verificaPin = { pin -> archivio.verificaPin(pin) },
         attesaPin = { archivio.attesaPinMs() },
+        pinCorto = { archivio.pinCorto },
         sbloccaImpostazioni = {
             archivio.sbloccatoFino = System.currentTimeMillis() + Archivio.SBLOCCO_MS
             avviso(getString(R.string.pin_sbloccato))

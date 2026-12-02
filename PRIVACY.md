@@ -12,13 +12,13 @@ Documento vivo: va aggiornato a ogni modifica che riguarda dati personali. Decis
 | Richieste di tempo extra (minuti, nota facoltativa) e di disinstallazione | server | come le richieste del server | decisione del genitore |
 | Modello del telefono e versione dell'app | server | finché il telefono è collegato | riconoscere il telefono |
 | Credenziale del telefono | solo sul telefono, cifrata con il Keystore | finché l'app è installata | autenticarsi |
-| PIN del genitore | solo sul telefono, come hash PBKDF2 con sale | finché l'app è installata | protezione |
+| PIN del genitore (almeno 6 cifre) | solo sul telefono, come hash PBKDF2-SHA256 con sale e 600.000 giri | finché l'app è installata | protezione |
 | Regole ricevute | solo sul telefono | ultime regole | funzionare anche senza rete |
 
 - **Non** si leggono né si inviano messaggi, foto, chiamate, contatti, siti visitati o testo digitato. Il servizio di accessibilità legge solo il nome dell'app in primo piano e, **solo nelle Impostazioni**, i testi della schermata per riconoscere quelle di rimozione; non registra né invia nulla.
 - **Mai nascosta**: notifica sempre visibile con chi vede la posizione; nessuno storico delle posizioni.
 - Dai 18 anni la posizione si invia solo con il consenso del ragazzo, che può revocarlo in ogni momento; l'app si toglie liberamente.
-- Solo HTTPS; niente backup; nessuna statistica, pubblicità o libreria di terzi; nessun servizio Google.
+- Solo HTTPS e solo autorità di certificazione di sistema (un certificato aggiunto sul telefono non basta per intercettare); per i server del progetto le chiavi delle radici sono fissate. Niente backup; nessuna statistica, pubblicità o libreria di terzi; nessun servizio Google.
 
 Il trattamento è svolto dai genitori per la cura del figlio minore; l'informativa e i dettagli sul server sono in [eduwisp-family](https://github.com/EduWISP/eduwisp-family/blob/main/PRIVACY.md) e nell'ADR-0024.
 

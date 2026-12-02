@@ -121,14 +121,34 @@ class RegoleTest {
 
     @Test
     fun pin() {
-        assertTrue(Pin.valido("1234"))
-        assertFalse(Pin.valido("12a4"))
-        assertFalse(Pin.valido("123"))
-        val h = Pin.hash("2468")
-        assertTrue(Pin.verifica("2468", h))
-        assertFalse(Pin.verifica("2469", h))
-        assertFalse(Pin.verifica("2468", null))
-        assertFalse(Pin.verifica("2468", "rotto"))
+        assertTrue(Pin.valido("482913"))
+        assertFalse(Pin.valido("1234")) // troppo corto
+        assertFalse(Pin.valido("12a456"))
+        assertTrue(Pin.banale("111111"))
+        assertTrue(Pin.banale("123456"))
+        assertTrue(Pin.banale("987654"))
+        assertFalse(Pin.banale("482913"))
+        val h = Pin.hash("482913", giri = 1000) // pochi giri solo per la velocità del test
+        assertTrue(h.startsWith("v2:1000:"))
+        assertTrue(Pin.verifica("482913", h))
+        assertFalse(Pin.verifica("482914", h))
+        assertFalse(Pin.verifica("482913", null))
+        assertFalse(Pin.verifica("482913", "rotto"))
+        assertTrue(Pin.daAggiornare(h))
+    }
+
+    @Test
+    fun pinFormatoVecchio() {
+        // PIN di 4 cifre salvato dalla versione 0.1.x: vale ancora e va ricalcolato.
+        val sale = ByteArray(16) { it.toByte() }
+        val spec = javax.crypto.spec.PBEKeySpec("2468".toCharArray(), sale, 120_000, 256)
+        val vecchio = java.util.Base64.getEncoder().let {
+            it.encodeToString(sale) + ":" + it.encodeToString(
+                javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded,
+            )
+        }
+        assertTrue(Pin.verifica("2468", vecchio))
+        assertTrue(Pin.daAggiornare(vecchio))
     }
 
     @Test

@@ -8,30 +8,51 @@ import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-/** PIN del familiare, salvato solo come hash PBKDF2 con sale. */
+/**
+ * PIN del familiare, salvato solo come hash PBKDF2-SHA256 con sale (ADR-0025).
+ *
+ * Formato `v2:<giri>:<sale>:<hash>`. Il formato vecchio (`<sale>:<hash>`, 120.000 giri) si
+ * verifica ancora; [daAggiornare] dice di ricalcolarlo con i parametri nuovi.
+ */
 object Pin {
-    private const val GIRI = 120_000
-    const val MIN = 4
-    const val MAX = 8
+    /** OWASP 2023 per PBKDF2-HMAC-SHA256. */
+    const val GIRI = 600_000
+    private const val GIRI_V1 = 120_000
+    const val MIN = 6
+    const val MAX = 12
 
     fun valido(pin: String) = pin.length in MIN..MAX && pin.all { it.isDigit() }
 
-    fun hash(pin: String, sale: ByteArray = ByteArray(16).also { SecureRandom().nextBytes(it) }): String {
+    /** Banali da indovinare: tutte uguali o in fila (123456, 987654). */
+    fun banale(pin: String): Boolean {
+        if (pin.toSet().size == 1) return true
+        val passi = pin.zipWithNext { a, b -> b - a }.toSet()
+        return passi == setOf(1) || passi == setOf(-1)
+    }
+
+    fun hash(pin: String, sale: ByteArray = ByteArray(16).also { SecureRandom().nextBytes(it) }, giri: Int = GIRI): String {
         val b64 = Base64.getEncoder()
-        return b64.encodeToString(sale) + ":" + b64.encodeToString(deriva(pin, sale))
+        return "v2:$giri:" + b64.encodeToString(sale) + ":" + b64.encodeToString(deriva(pin, sale, giri))
     }
 
     fun verifica(pin: String, salvato: String?): Boolean {
-        val (sale, atteso) = salvato?.split(":")?.takeIf { it.size == 2 } ?: return false
+        val parti = salvato?.split(":") ?: return false
         val d = Base64.getDecoder()
         return try {
-            MessageDigest.isEqual(deriva(pin, d.decode(sale)), d.decode(atteso))
+            when {
+                parti.size == 4 && parti[0] == "v2" ->
+                    MessageDigest.isEqual(deriva(pin, d.decode(parti[2]), parti[1].toInt()), d.decode(parti[3]))
+                parti.size == 2 -> MessageDigest.isEqual(deriva(pin, d.decode(parti[0]), GIRI_V1), d.decode(parti[1]))
+                else -> false
+            }
         } catch (e: IllegalArgumentException) {
             false
         }
     }
 
-    private fun deriva(pin: String, sale: ByteArray): ByteArray =
+    fun daAggiornare(salvato: String?) = salvato != null && !salvato.startsWith("v2:$GIRI:")
+
+    private fun deriva(pin: String, sale: ByteArray, giri: Int): ByteArray =
         SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(PBEKeySpec(pin.toCharArray(), sale, GIRI, 256)).encoded
+            .generateSecret(PBEKeySpec(pin.toCharArray(), sale, giri, 256)).encoded
 }

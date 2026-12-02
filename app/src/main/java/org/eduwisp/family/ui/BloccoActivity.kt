@@ -147,6 +147,8 @@ class BloccoActivity : ComponentActivity() {
     private fun Pin() {
         var pin by remember { mutableStateOf("") }
         var errore by remember { mutableStateOf(false) }
+        var verifica by remember { mutableStateOf(false) }
+        val ambito = rememberCoroutineScope()
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -164,15 +166,21 @@ class BloccoActivity : ComponentActivity() {
                 )
             }
             Button(onClick = {
-                if (archivio.verificaPin(pin)) {
-                    archivio.sbloccatoFino = System.currentTimeMillis() + Archivio.SBLOCCO_MS
-                    avviso(getString(R.string.pin_sbloccato))
-                    finish()
-                } else {
-                    errore = true
-                    pin = ""
+                verifica = true
+                ambito.launch {
+                    // PBKDF2 con 600.000 giri: circa un secondo, fuori dal thread dell'interfaccia.
+                    val ok = withContext(Dispatchers.Default) { archivio.verificaPin(pin) }
+                    verifica = false
+                    if (ok) {
+                        archivio.sbloccatoFino = System.currentTimeMillis() + Archivio.SBLOCCO_MS
+                        avviso(getString(R.string.pin_sbloccato))
+                        finish()
+                    } else {
+                        errore = true
+                        pin = ""
+                    }
                 }
-            }, enabled = pin.length >= org.eduwisp.family.regole.Pin.MIN, modifier = Modifier.fillMaxWidth()) {
+            }, enabled = pin.length >= 4 && !verifica, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.conferma))
             }
             OutlinedButton(onClick = ::casa, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.annulla)) }
