@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
 
     private fun ricalcola() {
         val regole = archivio.regole
-        val avvio = Telefono.avvio(this) + Telefono.tastiere(this)
+        val avvio = Telefono.avvio(this) + Telefono.tastiere(this) + Telefono.impostazioni(this)
         val uso = Telefono.usoOggi(this).filterKeys { !Decisore.esente(it, regole, avvio) }
         // Con il solo limite del dispositivo si mostra soltanto il tempo usato qui.
         val soloQui = regole.limiteGiornaliero == null && regole.limiteDispositivo != null
@@ -170,6 +170,8 @@ class MainActivity : ComponentActivity() {
             when (p) {
                 Permesso.NOTIFICHE -> if (Build.VERSION.SDK_INT >= 33) {
                     permessiAndroid.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                } else if (Build.VERSION.SDK_INT < 26) {
+                    apri(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                 } else {
                     apri(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                 }
@@ -178,7 +180,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
-                Permesso.POSIZIONE_SEMPRE -> permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+                Permesso.POSIZIONE_SEMPRE -> if (Build.VERSION.SDK_INT >= 29) permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
                 Permesso.USO -> apri(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")))
                 Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni())
                 Permesso.AMMINISTRATORE -> apri(

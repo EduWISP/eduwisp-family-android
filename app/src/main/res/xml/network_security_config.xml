@@ -15,6 +15,12 @@
     </base-config>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">eduwisp.org</domain>
+        <!-- Radici ISRG incluse: Android 7.0 non le conosce. Sono le stesse chiavi fissate sotto. -->
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
+        </trust-anchors>
         <pin-set expiration="2028-06-30">
             <!-- ISRG Root X1 -->
             <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>

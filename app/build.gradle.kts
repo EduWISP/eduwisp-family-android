@@ -12,7 +12,7 @@ android {
     defaultConfig {
         // App sul telefono personale del figlio (ADR-0024), fuori da Google Play.
         applicationId = "org.eduwisp.family"
-        minSdk = 29
+        minSdk = 24
         targetSdk = 36
         versionCode = 4
         versionName = "0.2.0"
@@ -38,6 +38,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time e simili su Android 7 (prima di Android 8 non ci sono).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -62,6 +64,7 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)

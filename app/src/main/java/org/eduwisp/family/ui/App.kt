@@ -176,7 +176,7 @@ private fun Collega(serverIniziale: String, attesa: Boolean, azioni: Azioni, mod
     var server by rememberSaveable { mutableStateOf(serverIniziale) }
     var codice by rememberSaveable { mutableStateOf("") }
     var avanzate by rememberSaveable { mutableStateOf(false) }
-    val sicuro = server.startsWith("https://") || (BuildConfig.DEBUG && server.startsWith("http://10.0.2.2"))
+    val sicuro = server.startsWith("https://") || (BuildConfig.DEBUG && (server.startsWith("http://10.0.2.2") || server.startsWith("http://127.0.0.1")))
     LazyColumn(modo, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item { Spacer(Modifier.height(8.dp)) }
         item { IconaGrande(Icons.Default.Phone) }

@@ -180,6 +180,21 @@ class RegoleTest {
         assertTrue(offline.regole() is Esito.Rete)
     }
 
+    @Test
+    fun impostazioniDiUnaMarcaSconosciuta() {
+        val testi = listOf(Protezione.NOMI.first(), "Disinstalla")
+        assertFalse(Protezione.daProteggere("com.marca.impostazioni", testi))
+        assertTrue(Protezione.daProteggere("com.marca.impostazioni", testi, impostazioni = setOf("com.marca.impostazioni")))
+    }
+
+    @Test
+    fun pinSuAndroid7() {
+        val sale = ByteArray(16) { it.toByte() }
+        val sistema = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(javax.crypto.spec.PBEKeySpec("482915".toCharArray(), sale, 1000, 256)).encoded
+        org.junit.Assert.assertArrayEquals(sistema, Pin.derivaConHmac("482915", sale, 1000))
+    }
+
     private fun decidi(p: String, r: Regole, uso: Map<String, Long>) =
         Decisore.valuta(p, r, uso, java.time.LocalTime.of(16, 0), java.time.Instant.EPOCH)
 

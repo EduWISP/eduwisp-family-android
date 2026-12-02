@@ -10,10 +10,25 @@ package org.eduwisp.family.regole
  * quando una protezione si spegne o il telefono smette di comunicare.
  */
 object Protezione {
+    /**
+     * App note delle varie marche; un pacchetto assente non fa nulla. Guardiano aggiunge quelle
+     * che il telefono stesso indica ([org.eduwisp.family.Telefono.impostazioni]).
+     */
     val IMPOSTAZIONI = setOf(
         "com.android.settings",
         "com.samsung.android.settings",
         "com.miui.securitycenter",
+        "com.miui.packageinstaller",
+        "com.huawei.systemmanager",
+        "com.hihonor.systemmanager",
+        "com.samsung.android.permissioncontroller",
+        "com.samsung.android.lool",
+        "com.oplus.safecenter",
+        "com.oneplus.security",
+        "com.vivo.permissionmanager",
+        "com.iqoo.secure",
+        "com.asus.mobilemanager",
+        "com.transsion.phonemaster",
         "com.coloros.safecenter",
         "com.android.packageinstaller",
         "com.google.android.packageinstaller",
@@ -33,8 +48,13 @@ object Protezione {
     /** Nomi dell'app in tutte le lingue: Android può mostrarla nella lingua del sistema. */
     val NOMI = setOf("EduWISP Controllo familiare", "EduWISP Family Control")
 
-    fun daProteggere(pacchetto: String, testi: List<String>, nomiApp: Collection<String> = NOMI): Boolean {
-        if (pacchetto !in IMPOSTAZIONI) return false
+    fun daProteggere(
+        pacchetto: String,
+        testi: List<String>,
+        nomiApp: Collection<String> = NOMI,
+        impostazioni: Set<String> = IMPOSTAZIONI,
+    ): Boolean {
+        if (pacchetto !in impostazioni) return false
         val minuscoli = testi.map { it.lowercase() }
         val nomi = nomiApp.map { it.lowercase() }
         if (minuscoli.none { t -> nomi.any { it in t } }) return false

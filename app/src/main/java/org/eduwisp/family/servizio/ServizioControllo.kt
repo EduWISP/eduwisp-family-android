@@ -84,6 +84,8 @@ class ServizioControllo : Service(), LocationListener {
     private fun inPrimoPiano() {
         val n = notifica(this, archivio)
         when {
+            // Prima di Android 10 i servizi in primo piano non hanno un tipo.
+            Build.VERSION.SDK_INT < 29 -> startForeground(NOTIFICA, n)
             archivio.regole.posizione && Telefono.posizionePermessa(this) -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             // Senza permesso di posizione il servizio resta attivo per regole e protezioni.
             Build.VERSION.SDK_INT >= 34 -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -187,7 +189,7 @@ class ServizioControllo : Service(), LocationListener {
             val i = Intent(ctx, ServizioControllo::class.java)
             if (subito) i.action = AZIONE_ORA
             try {
-                ctx.startForegroundService(i)
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
             } catch (e: IllegalStateException) {
                 // Avvio in background non consentito: riproverà il Guardiano o il riavvio.
                 Log.w(TAG, "avvio del servizio: ${e.message}")
@@ -197,6 +199,7 @@ class ServizioControllo : Service(), LocationListener {
         }
 
         fun canale(ctx: Context) {
+            if (Build.VERSION.SDK_INT < 26) return // i canali arrivano con Android 8
             val c = NotificationChannel(CANALE, ctx.getString(R.string.canale_controllo), NotificationManager.IMPORTANCE_LOW)
             c.description = ctx.getString(R.string.canale_controllo_descrizione)
             c.setShowBadge(false)
@@ -218,7 +221,13 @@ class ServizioControllo : Service(), LocationListener {
                 Intent(ctx, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            val b = Notification.Builder(ctx, CANALE)
+            @Suppress("DEPRECATION")
+            val base = if (Build.VERSION.SDK_INT >= 26) {
+                Notification.Builder(ctx, CANALE)
+            } else {
+                Notification.Builder(ctx).setPriority(Notification.PRIORITY_LOW)
+            }
+            val b = base
                 .setSmallIcon(R.drawable.ic_notifica)
                 .setContentTitle(ctx.getString(R.string.notifica_titolo))
                 .setContentText(testo)

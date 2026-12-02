@@ -32,6 +32,7 @@ class Guardiano : AccessibilityService() {
     private val principale = Handler(Looper.getMainLooper())
     private var attuale: String? = null
     private var avvio: Set<String> = emptySet()
+    private var impostazioni: Set<String> = Protezione.IMPOSTAZIONI
     private var ultimoControlloTesti = 0L
     private val nomi by lazy {
         Protezione.NOMI + getString(R.string.app_name) + packageManager.getApplicationLabel(applicationInfo).toString()
@@ -47,7 +48,9 @@ class Guardiano : AccessibilityService() {
     override fun onServiceConnected() {
         archivio = Archivio(this)
         // Schermata iniziale e tastiere: non si bloccano mai.
-        avvio = Telefono.avvio(this) + Telefono.tastiere(this)
+        val delTelefono = Telefono.impostazioni(this)
+        impostazioni = Protezione.IMPOSTAZIONI + delTelefono
+        avvio = Telefono.avvio(this) + Telefono.tastiere(this) + delTelefono
         ServizioControllo.avvia(this)
         principale.postDelayed(ricontrollo, 30_000)
     }
@@ -64,13 +67,13 @@ class Guardiano : AccessibilityService() {
         val pacchetto = event.packageName?.toString() ?: return
         if (pacchetto == packageName) return
 
-        if (pacchetto in Protezione.IMPOSTAZIONI) {
+        if (pacchetto in impostazioni) {
             val adesso = System.currentTimeMillis()
             // I cambi di contenuto arrivano a raffica: al massimo un controllo ogni 300 ms.
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && adesso - ultimoControlloTesti < 300) return
             ultimoControlloTesti = adesso
             if (archivio.protetta && !archivio.sbloccato() &&
-                Protezione.daProteggere(pacchetto, testi(rootInActiveWindow), nomi)
+                Protezione.daProteggere(pacchetto, testi(rootInActiveWindow), nomi, impostazioni)
             ) {
                 Log.i(TAG, "schermata protetta: $pacchetto")
                 // La schermata del PIN copre le impostazioni; senza PIN si torna alla Home.

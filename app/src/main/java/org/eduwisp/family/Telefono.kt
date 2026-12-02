@@ -11,11 +11,15 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
 import org.eduwisp.family.regole.Evento
 import org.eduwisp.family.regole.Uso
@@ -48,9 +52,15 @@ object Telefono {
 
     fun posizionePermessa(ctx: Context) = permesso(ctx, Manifest.permission.ACCESS_FINE_LOCATION)
 
-    fun posizioneSempre(ctx: Context) = permesso(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    /** Prima di Android 10 il permesso di posizione vale già anche in sottofondo. */
+    fun posizioneSempre(ctx: Context) =
+        if (Build.VERSION.SDK_INT >= 29) permesso(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) else posizionePermessa(ctx)
 
-    fun posizioneAccesa(ctx: Context) = ctx.getSystemService(LocationManager::class.java).isLocationEnabled
+    fun posizioneAccesa(ctx: Context): Boolean {
+        val lm = ctx.getSystemService(LocationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 28) return lm.isLocationEnabled
+        return lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    }
 
     fun usoPermesso(ctx: Context): Boolean {
         val ops = ctx.getSystemService(AppOpsManager::class.java)
@@ -75,10 +85,29 @@ object Telefono {
         NOTIFICHE to notificheAttive(ctx),
     )
 
-    /** App della schermata iniziale: non contano nel tempo d'uso e non si bloccano. */
+    /** Schermata iniziale e app per telefonare (cambia con la marca): non contano e non si bloccano mai. */
     fun avvio(ctx: Context): Set<String> =
         ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
-            .map { it.activityInfo.packageName }.toSet()
+            .map { it.activityInfo.packageName }.toSet() +
+            setOfNotNull(ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage)
+
+    /**
+     * Le app di questo telefono per impostazioni, dettagli delle app e disinstallazione: cambiano
+     * con marca e modello, quindi si chiedono ad Android. Solo app di sistema: un'app qualsiasi
+     * che si dichiara «impostazioni» non deve sfuggire ai limiti.
+     */
+    fun impostazioni(ctx: Context): Set<String> {
+        val app = Uri.parse("package:${ctx.packageName}")
+        return listOf(
+            Intent(Settings.ACTION_SETTINGS),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app),
+            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+            Intent(Intent.ACTION_DELETE, app),
+        ).flatMap { ctx.packageManager.queryIntentActivities(it, 0) }
+            .map { it.activityInfo }
+            .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+            .map { it.packageName }.toSet()
+    }
 
     fun tastiere(ctx: Context): Set<String> =
         ctx.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }.toSet()

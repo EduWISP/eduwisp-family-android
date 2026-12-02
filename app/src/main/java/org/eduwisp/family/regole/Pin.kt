@@ -3,10 +3,13 @@
 package org.eduwisp.family.regole
 
 import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
 import java.security.SecureRandom
 import java.util.Base64
+import javax.crypto.Mac
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * PIN del familiare, salvato solo come hash PBKDF2-SHA256 con sale (ADR-0025).
@@ -52,7 +55,24 @@ object Pin {
 
     fun daAggiornare(salvato: String?) = salvato != null && !salvato.startsWith("v2:$GIRI:")
 
-    private fun deriva(pin: String, sale: ByteArray, giri: Int): ByteArray =
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(PBEKeySpec(pin.toCharArray(), sale, giri, 256)).encoded
+    private fun deriva(pin: String, sale: ByteArray, giri: Int): ByteArray {
+        val fabbrica = try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        } catch (e: NoSuchAlgorithmException) {
+            return derivaConHmac(pin, sale, giri) // Android 7: c'è solo HMAC-SHA256
+        }
+        return fabbrica.generateSecret(PBEKeySpec(pin.toCharArray(), sale, giri, 256)).encoded
+    }
+
+    /** PBKDF2-HMAC-SHA256 (RFC 8018) per un blocco da 256 bit: stesso risultato della versione di sistema. */
+    internal fun derivaConHmac(pin: String, sale: ByteArray, giri: Int): ByteArray {
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(pin.toByteArray(Charsets.UTF_8), "HmacSHA256")) }
+        var u = mac.doFinal(sale + byteArrayOf(0, 0, 0, 1))
+        val esito = u.copyOf()
+        repeat(giri - 1) {
+            u = mac.doFinal(u)
+            for (i in esito.indices) esito[i] = (esito[i].toInt() xor u[i].toInt()).toByte()
+        }
+        return esito
+    }
 }
