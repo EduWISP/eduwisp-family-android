@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import org.eduwisp.family.Archivio
@@ -52,6 +53,35 @@ class ServizioControllo : Service(), LocationListener {
         }
     }
 
+    /** Fino a quando (elapsedRealtime) un familiare segue la posizione in tempo reale. */
+    private var vivoFino = 0L
+    private val dalVivo: Boolean get() = SystemClock.elapsedRealtime() < vivoFino
+
+    /**
+     * Senza servizi Google non ci sono notifiche push: si chiede spesso se c'è una novità, più di
+     * rado a schermo spento per risparmiare batteria.
+     */
+    private val sonda = object : Runnable {
+        override fun run() {
+            val acceso = getSystemService(PowerManager::class.java).isInteractive
+            if (dalVivo) {
+                invia()
+            } else if (archivio.collegato) {
+                if (inAscolto && vivoFino > 0) ascoltaPosizione() // finito: ritmo normale
+                vivoFino = 0
+                val r = archivio.api().novita()
+                if (r is Esito.Ok && (r.valore.first != archivio.regole.versione || r.valore.second > 0)) invia()
+            }
+            lavoro.postDelayed(this, if (dalVivo) VIVO_MS else if (acceso) SONDA_MS else SONDA_SPENTO_MS)
+        }
+    }
+
+    private fun aggiornaDalVivo(secondi: Int) {
+        val prima = dalVivo
+        vivoFino = if (secondi > 0 && archivio.regole.posizione) SystemClock.elapsedRealtime() + secondi * 1000L else if (prima) 1 else vivoFino
+        if (dalVivo && !prima && inAscolto) ascoltaPosizione()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -63,6 +93,7 @@ class ServizioControllo : Service(), LocationListener {
         inPrimoPiano()
         ascoltaPosizione()
         lavoro.post(ciclo)
+        lavoro.postDelayed(sonda, SONDA_MS)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -103,7 +134,8 @@ class ServizioControllo : Service(), LocationListener {
         for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
             if (p in lm.allProviders) {
                 lm.getLastKnownLocation(p)?.let(::onLocationChanged)
-                lm.requestLocationUpdates(p, 60_000L, 25f, this, filo.looper)
+                // Una nuova richiesta sostituisce la precedente dello stesso ascoltatore.
+                lm.requestLocationUpdates(p, if (dalVivo) 5_000L else 60_000L, if (dalVivo) 0f else 25f, this, filo.looper)
             }
         }
     }
@@ -133,7 +165,7 @@ class ServizioControllo : Service(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val prima = ultima
         // La più precisa tra le recenti (meno di 2 minuti di differenza).
-        if (prima == null || location.time - prima.time > 120_000 || location.accuracy <= prima.accuracy) {
+        if (prima == null || location.time - prima.time > (if (dalVivo) 15_000 else 120_000) || location.accuracy <= prima.accuracy) {
             ultima = location
         }
         // Spostamento sensibile: invio subito, ma non più di uno al minuto.
@@ -170,6 +202,7 @@ class ServizioControllo : Service(), LocationListener {
                 appInviate = app
                 archivio.regole = r.valore
                 aggiornaAscolto()
+                aggiornaDalVivo(r.valore.dalVivo)
                 val pausa = System.currentTimeMillis() - archivio.ultimoContatto
                 // Dispositivo rimasto acceso ma muto: forse il risparmio batteria ferma l'app.
                 if (archivio.ultimoContatto > 0 && pausa > SILENZIO_MS && SystemClock.elapsedRealtime() > pausa) {
@@ -177,7 +210,7 @@ class ServizioControllo : Service(), LocationListener {
                 }
                 archivio.ultimoContatto = System.currentTimeMillis()
                 if (posizione != null) inviata = ultima
-                getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(this, archivio))
+                getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(this, archivio, dalVivo))
                 sendBroadcast(Intent(AGGIORNATE).setPackage(packageName))
             }
             is Esito.Errore -> Log.w(TAG, "stato: ${r.codice} ${r.messaggio}")
@@ -188,6 +221,9 @@ class ServizioControllo : Service(), LocationListener {
     companion object {
         private const val TAG = "EduWispFamily"
         const val INTERVALLO_MS = 2 * 60_000L
+        private const val SONDA_MS = 20_000L
+        private const val SONDA_SPENTO_MS = 60_000L
+        private const val VIVO_MS = 10_000L
         private const val SILENZIO_MS = 20 * 60_000L
         const val NOTIFICA = 1
         const val CANALE = "controllo"
@@ -217,10 +253,12 @@ class ServizioControllo : Service(), LocationListener {
         }
 
         /** Mai nascosta: chi vede la posizione e se è condivisa. */
-        fun notifica(ctx: Context, archivio: Archivio): Notification {
+        fun notifica(ctx: Context, archivio: Archivio, dalVivo: Boolean = false): Notification {
             val r = archivio.regole
             val chi = r.familiari.joinToString(", ").ifBlank { ctx.getString(R.string.i_tuoi_familiari) }
-            val testo = if (r.posizione) {
+            val testo = if (dalVivo) {
+                ctx.getString(R.string.notifica_dal_vivo, chi)
+            } else if (r.posizione) {
                 ctx.getString(R.string.notifica_posizione, chi)
             } else {
                 ctx.getString(R.string.notifica_senza_posizione, chi)

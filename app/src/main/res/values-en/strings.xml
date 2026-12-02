@@ -147,4 +147,6 @@
     <string name="qr_non_valido">This QR code is not from EduWISP Family.</string>
     <string name="batteria_serve">The device stopped the app for a while. Turn this on to prevent it.</string>
     <string name="pin_dalla_tua_app">Change the PIN in EduWISP Family, on the parent\'s phone.</string>
+    <string name="notifica_dal_vivo">%1$s can see your live location now, for a few minutes.</string>
+    <string name="nome_corto">Child</string>
 </resources>

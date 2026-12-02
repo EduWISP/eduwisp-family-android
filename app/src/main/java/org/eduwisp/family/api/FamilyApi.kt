@@ -90,6 +90,10 @@ class FamilyApi(
             .put("tipo", if (tablet) "tablet" else "phone"),
     ) { JSONObject(it).let { j -> Collegamento(j.getString("telefono"), j.getString("token"), j.getString("figlio")) } }
 
+    /** Versione delle regole e secondi di posizione in tempo reale: leggera, si chiede spesso. */
+    fun novita(): Esito<Pair<Int, Int>> =
+        chiama("GET", "novita", null) { JSONObject(it).let { j -> j.getInt("versione") to j.optInt("dal_vivo") } }
+
     fun regole(): Esito<Regole> = chiama("GET", "regole", null) { Regole.da(JSONObject(it)) }
 
     fun stato(

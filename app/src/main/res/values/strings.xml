@@ -153,4 +153,6 @@
     <string name="qr_non_valido">Questo QR non è di EduWISP Famiglia.</string>
     <string name="batteria_serve">Il dispositivo ha fermato l\'app per un po\'. Attiva questa opzione per evitarlo.</string>
     <string name="pin_dalla_tua_app">Il PIN si cambia da EduWISP Famiglia, sul telefono del genitore.</string>
+    <string name="notifica_dal_vivo">%1$s vede adesso la tua posizione in tempo reale, per pochi minuti.</string>
+    <string name="nome_corto">Figlio</string>
 </resources>

@@ -44,6 +44,8 @@ data class Regole(
     val rimozioneConsentita: Boolean = false,
     /** Impronta del PIN scelto dal genitore nella sua app; si salva a parte, non con le regole. */
     val pin: String? = null,
+    /** Secondi di posizione in tempo reale chiesti da un familiare; non si salvano. */
+    val dalVivo: Int = 0,
 ) {
     /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
     val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
@@ -106,6 +108,7 @@ data class Regole(
             consensoPosizione = if (j.isNull("consenso_posizione")) null else j.optBoolean("consenso_posizione"),
             rimozioneConsentita = j.optBoolean("rimozione_consentita"),
             pin = j.testo("pin"),
+            dalVivo = j.optInt("dal_vivo"),
         )
 
         private fun JSONArray?.stringhe(): List<String> =
