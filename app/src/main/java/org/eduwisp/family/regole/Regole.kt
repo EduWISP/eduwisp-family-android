@@ -5,9 +5,15 @@ package org.eduwisp.family.regole
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
+
+/** Tempo extra di oggi per una sola app: [minuti] a partire da [da] secondi di uso. */
+data class ExtraApp(val da: Long, val minuti: Int) {
+    val fine: Long get() = da + minuti * 60L
+}
 
 /** Regole ricevute da `GET /api/family/v1/telefono/regole` (ADR-0024). */
 data class Regole(
@@ -17,6 +23,13 @@ data class Regole(
     /** Minuti al giorno per tutte le app insieme; null = nessun limite. */
     val limiteGiornaliero: Int? = null,
     val tempoExtraOggi: Int = 0,
+    /** Giorno a cui si riferiscono extra e uso degli altri dispositivi; null = server vecchio. */
+    val giorno: LocalDate? = null,
+    val tempoExtraApp: Map<String, List<ExtraApp>> = emptyMap(),
+    /** Minuti al giorno solo su questo dispositivo, oltre al limite complessivo. */
+    val limiteDispositivo: Int? = null,
+    /** Secondi usati oggi sugli altri dispositivi personali del figlio. */
+    val usoAltri: Map<String, Long> = emptyMap(),
     val notteDalle: LocalTime? = null,
     val notteFino: LocalTime? = null,
     val appBloccate: Set<String> = emptySet(),
@@ -33,12 +46,23 @@ data class Regole(
     /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
     val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
 
+    /** Le regole senza extra e uso di un giorno passato (telefono rimasto senza rete). */
+    fun per(oggi: LocalDate): Regole =
+        if (giorno == null || giorno == oggi) this else copy(tempoExtraOggi = 0, tempoExtraApp = emptyMap(), usoAltri = emptyMap())
+
     fun json(): JSONObject = JSONObject()
         .put("versione", versione)
         .put("figlio", figlio)
         .put("familiari", JSONArray(familiari))
         .put("limite_giornaliero", limiteGiornaliero ?: JSONObject.NULL)
         .put("tempo_extra_oggi", tempoExtraOggi)
+        .put("giorno", giorno?.toString() ?: JSONObject.NULL)
+        .put(
+            "tempo_extra_app",
+            JSONObject(tempoExtraApp.mapValues { (_, l) -> JSONArray(l.map { JSONObject().put("da", it.da).put("minuti", it.minuti) }) }),
+        )
+        .put("limite_dispositivo", limiteDispositivo ?: JSONObject.NULL)
+        .put("uso_altri", JSONObject(usoAltri))
         .put("notte_dalle", notteDalle?.let(::ora) ?: JSONObject.NULL)
         .put("notte_fino", notteFino?.let(::ora) ?: JSONObject.NULL)
         .put("app_bloccate", JSONArray(appBloccate.sorted()))
@@ -59,6 +83,14 @@ data class Regole(
             familiari = j.optJSONArray("familiari").stringhe(),
             limiteGiornaliero = j.intero("limite_giornaliero"),
             tempoExtraOggi = j.optInt("tempo_extra_oggi"),
+            giorno = j.testo("giorno")?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            tempoExtraApp = j.optJSONObject("tempo_extra_app")?.let { o ->
+                o.keys().asSequence().associateWith { k ->
+                    o.getJSONArray(k).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { ExtraApp(it.getLong("da"), it.getInt("minuti")) } } }
+                }
+            }.orEmpty(),
+            limiteDispositivo = j.intero("limite_dispositivo"),
+            usoAltri = j.optJSONObject("uso_altri")?.let { o -> o.keys().asSequence().associateWith { o.getLong(it) } }.orEmpty(),
             notteDalle = j.orario("notte_dalle"),
             notteFino = j.orario("notte_fino"),
             appBloccate = j.optJSONArray("app_bloccate").stringhe().toSet(),

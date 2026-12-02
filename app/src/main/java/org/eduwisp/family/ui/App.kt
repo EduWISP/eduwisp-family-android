@@ -365,7 +365,8 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
         }
         item {
             Scheda(stringResource(R.string.oggi)) {
-                val limite = r.limiteGiornaliero
+                // La barra segue il limite complessivo; senza, quello di questo dispositivo.
+                val limite = r.limiteGiornaliero ?: r.limiteDispositivo
                 if (limite != null) {
                     val totale = (limite + r.tempoExtraOggi) * 60L
                     Text(
@@ -388,6 +389,10 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(stringResource(R.string.usato_senza_limite))
+                }
+                if (stato.usoAltrove >= 60) Text(stringResource(R.string.usato_altrove, durata(stato.usoAltrove)))
+                for ((p, extra) in r.tempoExtraApp) {
+                    Text(stringResource(R.string.extra_app_oggi, Telefono.nome(ctx, p), extra.sumOf { it.minuti }), color = verde)
                 }
                 val massimo = stato.usoOggi.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
                 for ((nome, secondi) in stato.usoOggi.take(5)) {
@@ -412,6 +417,10 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                 if (r.limiteGiornaliero != null) {
                     nessuna = false
                     Riga(Icons.Default.DateRange, stringResource(R.string.regola_limite, durata(r.limiteGiornaliero * 60L)))
+                }
+                if (r.limiteDispositivo != null) {
+                    nessuna = false
+                    Riga(Icons.Default.DateRange, stringResource(R.string.regola_limite_dispositivo, durata(r.limiteDispositivo * 60L)))
                 }
                 if (r.notteDalle != null && r.notteFino != null) {
                     nessuna = false

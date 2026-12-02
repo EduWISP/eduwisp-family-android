@@ -37,6 +37,8 @@ data class Stato(
     val permessi: Map<Permesso, Boolean>,
     val usoOggi: List<Pair<String, Long>>,
     val usoTotale: Long,
+    /** Parte di [usoTotale] fatta sugli altri dispositivi. */
+    val usoAltrove: Long,
     val rimanenti: Long?,
     val ultimoContatto: Long,
     val rimozioneConPin: Boolean,
@@ -104,6 +106,8 @@ class MainActivity : ComponentActivity() {
         val regole = archivio.regole
         val avvio = Telefono.avvio(this) + Telefono.tastiere(this)
         val uso = Telefono.usoOggi(this).filterKeys { !Decisore.esente(it, regole, avvio) }
+        // Con il solo limite del dispositivo si mostra soltanto il tempo usato qui.
+        val soloQui = regole.limiteGiornaliero == null && regole.limiteDispositivo != null
         stato.value = Stato(
             collegato = archivio.collegato,
             haPin = archivio.haPin,
@@ -111,7 +115,8 @@ class MainActivity : ComponentActivity() {
             regole = regole,
             permessi = permessi(),
             usoOggi = uso.entries.filter { it.value >= 60 }.sortedByDescending { it.value }.take(8).map { Telefono.nome(this, it.key) to it.value },
-            usoTotale = Decisore.usoTotale(uso, regole, avvio),
+            usoTotale = if (soloQui) Decisore.usoDispositivo(uso, regole, avvio) else Decisore.usoTotale(uso, regole, avvio),
+            usoAltrove = if (soloQui) 0 else regole.usoAltri.filterKeys { !Decisore.esente(it, regole, avvio) }.values.sum(),
             rimanenti = Decisore.rimanenti(uso, regole, avvio),
             ultimoContatto = archivio.ultimoContatto,
             rimozioneConPin = archivio.rimozioneConPin,
@@ -146,7 +151,7 @@ class MainActivity : ComponentActivity() {
     private val azioni = Azioni(
         collega = { server, codice ->
             archivio.server = server
-            inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME) }) { c ->
+            inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME, Telefono.tablet(this)) }) { c ->
                 archivio.token = c.token
                 inSottofondo({ archivio.api().regole() }) { archivio.regole = it }
             }

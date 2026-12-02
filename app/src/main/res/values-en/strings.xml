@@ -138,4 +138,10 @@
     <string name="chiudi">Close</string>
     <string name="errore_rete">No connection to the server. Try again shortly.</string>
     <string name="basato_su">Based on EduWISP — https://github.com/EduWISP · version %1$s · free software AGPL-3.0</string>
+    <string name="blocco_limite_dispositivo">You have used today\'s time on this device.</string>
+    <string name="extra_solo_app">Only for %1$s</string>
+    <string name="extra_tutto">For all apps</string>
+    <string name="usato_altrove">Of which on your other devices: %1$s</string>
+    <string name="extra_app_oggi">Extra time for %1$s: %2$d min</string>
+    <string name="regola_limite_dispositivo">On this device: %1$s per day</string>
 </resources>

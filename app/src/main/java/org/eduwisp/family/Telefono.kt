@@ -64,6 +64,9 @@ object Telefono {
     fun senzaRisparmioBatteria(ctx: Context) =
         ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
 
+    /** Schermo da tablet (lato corto di almeno 600 dp): la posizione parte spenta. */
+    fun tablet(ctx: Context) = ctx.resources.configuration.smallestScreenWidthDp >= 600
+
     fun protezioni(ctx: Context) = mapOf(
         ADMIN to adminAttivo(ctx),
         ACCESSIBILITA to accessibilitaAttiva(ctx),

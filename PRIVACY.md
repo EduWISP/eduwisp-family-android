@@ -6,13 +6,14 @@ Documento vivo: va aggiornato a ogni modifica che riguarda dati personali. Decis
 
 | Dato | Dove va | Quanto resta | Perché |
 |---|---|---|---|
-| Posizione attuale (latitudine, longitudine, precisione) | server Family Control | **solo l'ultima**, sovrascritta a ogni invio; cancellata se il maggiorenne revoca il consenso | la famiglia vede dove si trova il telefono adesso |
+| Posizione attuale (latitudine, longitudine, precisione) | server Family Control | **solo l'ultima**, sovrascritta a ogni invio; non si invia se il genitore la spegne per quel dispositivo (sui tablet parte spenta); cancellata se il maggiorenne revoca il consenso | la famiglia vede dove si trova il telefono adesso |
 | Minuti di uso di oggi per app (nome del pacchetto e nome dell'app) | server | 30 giorni | tempo d'uso e limiti |
 | Stato delle protezioni (accessibilità, amministratore, posizione, dati di utilizzo, notifiche: sì/no) | server | ultimo stato | avvisi al genitore |
 | Richieste di tempo extra (minuti, nota facoltativa) e di disinstallazione | server | come le richieste del server | decisione del genitore |
 | Modello del telefono e versione dell'app | server | finché il telefono è collegato | riconoscere il telefono |
 | Credenziale del telefono | solo sul telefono, cifrata con il Keystore | finché l'app è installata | autenticarsi |
 | PIN del genitore (almeno 6 cifre) | solo sul telefono, come hash PBKDF2-SHA256 con sale e 600.000 giri | finché l'app è installata | protezione |
+| Uso di oggi sugli altri dispositivi collegati del figlio (secondi per app) | dal server al telefono, con le regole | si ignora dal giorno dopo e si sovrascrive al contatto successivo | limite di tempo unico |
 | Regole ricevute | solo sul telefono | ultime regole | funzionare anche senza rete |
 
 - **Non** si leggono né si inviano messaggi, foto, chiamate, contatti, siti visitati o testo digitato. Il servizio di accessibilità legge solo il nome dell'app in primo piano e, **solo nelle Impostazioni**, i testi della schermata per riconoscere quelle di rimozione; non registra né invia nulla.

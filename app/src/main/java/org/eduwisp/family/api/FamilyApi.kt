@@ -83,10 +83,11 @@ class FamilyApi(
         }
     }
 
-    fun collega(codice: String, modello: String, versione: String): Esito<Collegamento> = chiama(
+    fun collega(codice: String, modello: String, versione: String, tablet: Boolean = false): Esito<Collegamento> = chiama(
         "POST",
         "collega",
-        JSONObject().put("codice", codice).put("modello", modello).put("versione", versione),
+        JSONObject().put("codice", codice).put("modello", modello).put("versione", versione)
+            .put("tipo", if (tablet) "tablet" else "phone"),
     ) { JSONObject(it).let { j -> Collegamento(j.getString("telefono"), j.getString("token"), j.getString("figlio")) } }
 
     fun regole(): Esito<Regole> = chiama("GET", "regole", null) { Regole.da(JSONObject(it)) }
@@ -113,8 +114,12 @@ class FamilyApi(
         return chiama("POST", "stato", corpo) { Regole.da(JSONObject(it)) }
     }
 
-    fun tempoExtra(minuti: Int, nota: String): Esito<Unit> =
-        chiama("POST", "tempo-extra", JSONObject().put("minuti", minuti).put("nota", nota)) { }
+    /** Con [pacchetto] la richiesta vale solo per quell'app. */
+    fun tempoExtra(minuti: Int, nota: String, pacchetto: String = "", nome: String = ""): Esito<Unit> = chiama(
+        "POST",
+        "tempo-extra",
+        JSONObject().put("minuti", minuti).put("nota", nota).put("pacchetto", pacchetto).put("nome", nome),
+    ) { }
 
     fun chiediRimozione(): Esito<Regole> = chiama("POST", "rimozione", JSONObject()) { Regole.da(JSONObject(it)) }
 

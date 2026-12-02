@@ -74,10 +74,11 @@ class BloccoActivity : ComponentActivity() {
     private fun mostra(intent: Intent) {
         val motivo = intent.getStringExtra(MOTIVO)?.let { runCatching { Motivo.valueOf(it) }.getOrNull() }
         val app = intent.getStringExtra(APP).orEmpty()
+        val pacchetto = intent.getStringExtra(PACCHETTO).orEmpty()
         setContent {
             Tema {
                 Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    if (motivo == null) Pin() else Blocco(motivo, app)
+                    if (motivo == null) Pin() else Blocco(motivo, app, pacchetto)
                 }
             }
         }
@@ -89,10 +90,11 @@ class BloccoActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Blocco(motivo: Motivo, app: String) {
+    private fun Blocco(motivo: Motivo, app: String, pacchetto: String) {
         val ambito = rememberCoroutineScope()
         var inviata by remember { mutableStateOf(false) }
         var minuti by remember { mutableStateOf(30) }
+        var soloApp by remember { mutableStateOf(true) }
         val r = archivio.regole
         val (icona, titolo, dettaglio) = when (motivo) {
             Motivo.PAUSA -> Triple(
@@ -107,6 +109,7 @@ class BloccoActivity : ComponentActivity() {
             Motivo.BLOCCATA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_app_titolo), stringResource(R.string.blocco_app, app))
             Motivo.LIMITE_APP -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_app, app))
             Motivo.LIMITE_GIORNALIERO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite))
+            Motivo.LIMITE_DISPOSITIVO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_dispositivo))
         }
         Column(
             Modifier.fillMaxSize().padding(24.dp),
@@ -116,7 +119,7 @@ class BloccoActivity : ComponentActivity() {
             Icon(icona, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp))
             Text(titolo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Text(dettaglio, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            if (motivo == Motivo.LIMITE_APP || motivo == Motivo.LIMITE_GIORNALIERO) {
+            if (motivo == Motivo.LIMITE_APP || motivo == Motivo.LIMITE_GIORNALIERO || motivo == Motivo.LIMITE_DISPOSITIVO) {
                 if (inviata) {
                     Text(stringResource(R.string.extra_inviata), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
                 } else {
@@ -126,9 +129,14 @@ class BloccoActivity : ComponentActivity() {
                             FilterChip(selected = minuti == m, onClick = { minuti = m }, label = { Text(stringResource(R.string.minuti, m)) })
                         }
                     }
+                    // Finito il limite dell'app serve tempo per quell'app; altrimenti sceglie il figlio.
+                    if (motivo != Motivo.LIMITE_APP) {
+                        FilterChip(selected = soloApp, onClick = { soloApp = true }, label = { Text(stringResource(R.string.extra_solo_app, app)) })
+                        FilterChip(selected = !soloApp, onClick = { soloApp = false }, label = { Text(stringResource(R.string.extra_tutto)) })
+                    }
                     OutlinedButton(onClick = {
                         ambito.launch {
-                            val esito = withContext(Dispatchers.IO) { archivio.api().tempoExtra(minuti, app) }
+                            val esito = withContext(Dispatchers.IO) { if (soloApp) archivio.api().tempoExtra(minuti, "", pacchetto, app) else archivio.api().tempoExtra(minuti, "") }
                             when (esito) {
                                 is Esito.Ok -> inviata = true
                                 is Esito.Errore -> avviso(esito.messaggio)
@@ -192,12 +200,13 @@ class BloccoActivity : ComponentActivity() {
     companion object {
         private const val MOTIVO = "motivo"
         private const val APP = "app"
+        private const val PACCHETTO = "pacchetto"
 
         private fun base(ctx: Context) = Intent(ctx, BloccoActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-        fun blocco(ctx: Context, motivo: Motivo, app: String): Intent =
-            base(ctx).putExtra(MOTIVO, motivo.name).putExtra(APP, app)
+        fun blocco(ctx: Context, motivo: Motivo, app: String, pacchetto: String): Intent =
+            base(ctx).putExtra(MOTIVO, motivo.name).putExtra(APP, app).putExtra(PACCHETTO, pacchetto)
 
         fun pin(ctx: Context): Intent = base(ctx)
     }

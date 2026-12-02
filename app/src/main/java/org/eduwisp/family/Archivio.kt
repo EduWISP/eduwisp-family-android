@@ -12,6 +12,7 @@ import org.eduwisp.family.regole.Regole
 import org.json.JSONException
 import org.json.JSONObject
 import java.security.KeyStore
+import java.time.LocalDate
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -41,7 +42,7 @@ class Archivio(context: Context) {
             } catch (e: JSONException) {
                 null
             }
-        } ?: Regole()
+        }?.per(LocalDate.now()) ?: Regole()
         set(v) = prefs.edit().putString("regole", v.json().toString()).apply()
 
     /** Ultimo contatto riuscito con il server (ms). */

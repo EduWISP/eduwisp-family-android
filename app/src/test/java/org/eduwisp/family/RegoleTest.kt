@@ -179,4 +179,48 @@ class RegoleTest {
         val offline = FamilyApi("https://demo.example", { null }) { _, _, _, _ -> throw IOException("rete assente") }
         assertTrue(offline.regole() is Esito.Rete)
     }
+
+    private fun decidi(p: String, r: Regole, uso: Map<String, Long>) =
+        Decisore.valuta(p, r, uso, java.time.LocalTime.of(16, 0), java.time.Instant.EPOCH)
+
+    @Test
+    fun tempoUnicoTraDispositivi() {
+        val r = Regole(limiteGiornaliero = 60, usoAltri = mapOf("video" to 3000L))
+        assertEquals(600L, Decisore.rimanenti(emptyMap(), r))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("gioco", r, mapOf("gioco" to 600L)))
+        // Il limite specifico conta solo l'uso su questo dispositivo.
+        val d = Regole(limiteDispositivo = 10, usoAltri = mapOf("gioco" to 3000L))
+        assertNull(decidi("gioco", d, mapOf("gioco" to 599L)))
+        assertEquals(Motivo.LIMITE_DISPOSITIVO, decidi("gioco", d, mapOf("gioco" to 600L)))
+    }
+
+    @Test
+    fun extraSoloPerUnaApp() {
+        val extra = mapOf("video" to listOf(org.eduwisp.family.regole.ExtraApp(1800, 15), org.eduwisp.family.regole.ExtraApp(2700, 10)))
+        val r = Regole(limiteGiornaliero = 60, tempoExtraApp = extra)
+        val uso = mapOf("video" to 2400L, "gioco" to 1800L)
+        assertNull(decidi("video", r, uso))
+        // I minuti extra di «video» non regalano né tolgono tempo alle altre app.
+        assertEquals(3600L, Decisore.usoTotale(uso, r))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("gioco", r, uso))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("video", r, uso + ("video" to 3300L)))
+        // Si somma al limite dell'app e non supera blocchi, notte e pausa.
+        val l = Regole(limitiApp = mapOf("video" to 30), tempoExtraApp = extra)
+        assertNull(decidi("video", l, mapOf("video" to 3299L)))
+        assertEquals(Motivo.LIMITE_APP, decidi("video", l, mapOf("video" to 3300L)))
+        assertEquals(Motivo.BLOCCATA, decidi("video", l.copy(appBloccate = setOf("video")), uso))
+        assertEquals(Motivo.PAUSA, decidi("video", l.copy(pausaFino = java.time.Instant.MAX), uso))
+    }
+
+    @Test
+    fun extraDiIeriNonVale() {
+        val ieri = java.time.LocalDate.of(2026, 12, 1)
+        val r = Regole(
+            giorno = ieri, tempoExtraOggi = 30, limiteDispositivo = 45, usoAltri = mapOf("video" to 60L),
+            tempoExtraApp = mapOf("video" to listOf(org.eduwisp.family.regole.ExtraApp(0, 15))),
+        )
+        assertEquals(r, Regole.da(org.json.JSONObject(r.json().toString())))
+        assertEquals(r, r.per(ieri))
+        assertEquals(Regole(giorno = ieri, limiteDispositivo = 45), r.per(ieri.plusDays(1)))
+    }
 }

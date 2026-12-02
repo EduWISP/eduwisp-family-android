@@ -98,7 +98,7 @@ class Guardiano : AccessibilityService() {
         Log.i(TAG, "bloccata $pacchetto: $motivo")
         // La schermata di blocco copre l'app e spiega il perché; il suo tasto porta alla Home.
         attuale = null
-        startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto)))
+        startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto), pacchetto))
     }
 
     private fun testi(radice: AccessibilityNodeInfo?, max: Int = 400): List<String> {

@@ -41,6 +41,7 @@ class ServizioControllo : Service(), LocationListener {
     private var ultima: Location? = null
     private var inviata: Location? = null
     private var ultimoInvio = 0L
+    private var inAscolto = false
 
     private val ciclo = object : Runnable {
         override fun run() {
@@ -83,7 +84,7 @@ class ServizioControllo : Service(), LocationListener {
     private fun inPrimoPiano() {
         val n = notifica(this, archivio)
         when {
-            Telefono.posizionePermessa(this) -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            archivio.regole.posizione && Telefono.posizionePermessa(this) -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             // Senza permesso di posizione il servizio resta attivo per regole e protezioni.
             Build.VERSION.SDK_INT >= 34 -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else -> startForeground(NOTIFICA, n)
@@ -92,13 +93,36 @@ class ServizioControllo : Service(), LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun ascoltaPosizione() {
-        if (!Telefono.posizionePermessa(this)) return
+        if (!archivio.regole.posizione || !Telefono.posizionePermessa(this)) return
+        inAscolto = true
         val lm = getSystemService(LocationManager::class.java)
         for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
             if (p in lm.allProviders) {
                 lm.getLastKnownLocation(p)?.let(::onLocationChanged)
                 lm.requestLocationUpdates(p, 60_000L, 25f, this, filo.looper)
             }
+        }
+    }
+
+    /** Il familiare può accendere o spegnere la posizione di questo dispositivo: GPS solo se serve. */
+    private fun aggiornaAscolto() {
+        val serve = archivio.regole.posizione && Telefono.posizionePermessa(this)
+        if (serve == inAscolto) return
+        try {
+            if (serve) {
+                inPrimoPiano()
+                ascoltaPosizione()
+            } else {
+                getSystemService(LocationManager::class.java).removeUpdates(this)
+                inAscolto = false
+                ultima = null
+                inviata = null
+                inPrimoPiano()
+            }
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "posizione: ${e.message}")
+        } catch (e: SecurityException) {
+            Log.w(TAG, "posizione: ${e.message}")
         }
     }
 
@@ -139,6 +163,7 @@ class ServizioControllo : Service(), LocationListener {
         when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME)) {
             is Esito.Ok -> {
                 archivio.regole = r.valore
+                aggiornaAscolto()
                 archivio.ultimoContatto = System.currentTimeMillis()
                 if (posizione != null) inviata = ultima
                 getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(this, archivio))
