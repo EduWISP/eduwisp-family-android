@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -142,10 +143,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun apri(i: Intent) = try {
-        startActivity(i)
-    } catch (e: android.content.ActivityNotFoundException) {
-        startActivity(Intent(Settings.ACTION_SETTINGS))
+    /**
+     * Apre la prima schermata che il dispositivo ha: non tutte le marche e versioni accettano la
+     * pagina della singola app (Android 7 non la ha per i dati di utilizzo).
+     */
+    private fun apri(vararg schermate: Intent) {
+        for (i in schermate.toList() + Intent(Settings.ACTION_SETTINGS)) {
+            try {
+                startActivity(i)
+                return
+            } catch (e: android.content.ActivityNotFoundException) {
+                Log.i("EduWispFamily", "schermata assente: ${i.action}")
+            } catch (e: SecurityException) {
+                Log.i("EduWispFamily", "schermata non consentita: ${i.action}")
+            }
+        }
     }
 
     private val azioni = Azioni(
@@ -181,7 +193,10 @@ class MainActivity : ComponentActivity() {
                     permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 Permesso.POSIZIONE_SEMPRE -> if (Build.VERSION.SDK_INT >= 29) permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-                Permesso.USO -> apri(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")))
+                Permesso.USO -> apri(
+                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")),
+                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                )
                 Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni())
                 Permesso.AMMINISTRATORE -> apri(
                     Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
@@ -191,6 +206,7 @@ class MainActivity : ComponentActivity() {
                 Permesso.BATTERIA -> apri(
                     @SuppressLint("BatteryLife")
                     Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                 )
             }
         },
