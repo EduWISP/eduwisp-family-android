@@ -8,6 +8,8 @@ composeBom = "2025.10.01"
 activityCompose = "1.11.0"
 
 [libraries]
+# Lettura del QR sul dispositivo, senza servizi Google (Apache-2.0).
+zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version = "4.3.0" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

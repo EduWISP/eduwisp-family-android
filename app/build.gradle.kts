@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.compose.ui)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.zxing.embedded)
     testImplementation(libs.junit)
     // org.json reale per i test sulla JVM (in android.jar è solo uno stub).
     testImplementation(libs.json)

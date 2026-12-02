@@ -7,12 +7,12 @@ import org.eduwisp.family.api.FamilyApi
 import org.eduwisp.family.api.Posizione
 import org.eduwisp.family.api.UsoApp
 import org.eduwisp.family.regole.Decisore
-import org.eduwisp.family.regole.Evento
+import org.eduwisp.family.regole.CollegaQr
+import org.eduwisp.family.regole.Contatore
 import org.eduwisp.family.regole.Motivo
 import org.eduwisp.family.regole.Pin
 import org.eduwisp.family.regole.Protezione
 import org.eduwisp.family.regole.Regole
-import org.eduwisp.family.regole.Uso
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,18 +93,32 @@ class RegoleTest {
     }
 
     @Test
-    fun tempoInPrimoPiano() {
-        val e = listOf(
-            Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 1_000),
-            Evento("b", Evento.Tipo.IN_PRIMO_PIANO, 61_000), // a: 60 s
-            Evento("b", Evento.Tipo.IN_SECONDO_PIANO, 181_000), // b: 120 s
-            Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 200_000),
-            Evento("a", Evento.Tipo.SCHERMO_SPENTO, 230_000), // a: +30 s
-            Evento("c", Evento.Tipo.IN_PRIMO_PIANO, 290_000), // c fino alla fine: 10 s
-        )
-        assertEquals(mapOf("a" to 90L, "b" to 120L, "c" to 10L), Uso.secondi(e, 0, 300_000))
-        // Un'app aperta prima di mezzanotte conta da mezzanotte.
-        assertEquals(mapOf("a" to 50L), Uso.secondi(listOf(Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 0)), 10_000, 60_000))
+    fun tempoContatoDalServizio() {
+        val oggi = java.time.LocalDate.of(2026, 12, 2)
+        val c = Contatore(oggi, mapOf("a" to 5_000L))
+        c.passaA("a", 1_000, oggi, 50_000_000)
+        c.passaA("a", 31_000, oggi, 50_030_000) // controllo periodico
+        c.passaA("b", 61_000, oggi, 50_060_000) // a: 5 + 60 s
+        c.passaA(null, 181_000, oggi, 50_180_000) // schermo spento, b: 120 s
+        c.passaA("a", 900_000, oggi, 50_900_000)
+        c.passaA(null, 930_000, oggi, 50_930_000) // a: +30 s
+        assertEquals(mapOf("a" to 95L, "b" to 120L), c.secondi())
+        // A cavallo della mezzanotte conta solo la parte di oggi.
+        c.passaA("a", 1_000_000, oggi, 86_390_000)
+        c.passaA(null, 1_030_000, oggi.plusDays(1), 20_000)
+        assertEquals(mapOf("a" to 20L), c.secondi())
+    }
+
+    @Test
+    fun qrDelGenitore() {
+        val ok = "eduwisp:collega?server=https%3A%2F%2Fdemo.eduwisp.org&codice=ABCDEFGH23"
+        assertEquals("https://demo.eduwisp.org" to "ABCDEFGH23", CollegaQr.leggi(ok))
+        val locale = ok.replace("https%3A%2F%2Fdemo.eduwisp.org", "http%3A%2F%2F127.0.0.1%3A8000")
+        assertNull(CollegaQr.leggi(locale))
+        assertEquals("http://127.0.0.1:8000", CollegaQr.leggi(locale, debug = true)?.first)
+        for (q in listOf(null, "", "https://example.org", "eduwisp:collega?", ok.dropLast(1), ok.replace("https", "http"), "eduwisp:collega?server=%zz&codice=ABCDEFGH23")) {
+            assertNull(CollegaQr.leggi(q))
+        }
     }
 
     @Test

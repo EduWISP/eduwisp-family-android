@@ -4,7 +4,6 @@ package org.eduwisp.family.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -20,11 +19,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import org.eduwisp.family.Archivio
 import org.eduwisp.family.BuildConfig
 import org.eduwisp.family.R
 import org.eduwisp.family.Telefono
 import org.eduwisp.family.api.Esito
+import org.eduwisp.family.regole.CollegaQr
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.servizio.Guardiano
 import org.eduwisp.family.servizio.ServizioControllo
@@ -44,10 +46,12 @@ data class Stato(
     val rimanenti: Long?,
     val ultimoContatto: Long,
     val rimozioneConPin: Boolean,
+    val pinDelGenitore: Boolean,
+    val batteriaConsigliata: Boolean,
     val server: String,
 )
 
-enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, USO, ACCESSIBILITA, AMMINISTRATORE, BATTERIA }
+enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, ACCESSIBILITA, AMMINISTRATORE, BATTERIA }
 
 class MainActivity : ComponentActivity() {
     private val archivio by lazy { Archivio(this) }
@@ -56,6 +60,26 @@ class MainActivity : ComponentActivity() {
     private val lavoro = Executors.newSingleThreadExecutor()
 
     private val permessiAndroid = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { ricalcola() }
+
+    private val qr = registerForActivityResult(ScanContract()) { r ->
+        val testo = r.contents ?: return@registerForActivityResult // annullato
+        val letto = CollegaQr.leggi(testo, BuildConfig.DEBUG)
+        if (letto == null) {
+            avviso(getString(R.string.qr_non_valido))
+        } else {
+            collega(letto.first, letto.second)
+            // La fotocamera serviva solo per questo: il permesso si restituisce.
+            if (Build.VERSION.SDK_INT >= 33) revokeSelfPermissionOnKill(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun collega(server: String, codice: String) {
+        archivio.server = server
+        inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME, Telefono.tablet(this)) }) { c ->
+            archivio.token = c.token
+            inSottofondo({ archivio.api().regole() }) { archivio.regole = it }
+        }
+    }
 
     private val aggiornate = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = ricalcola()
@@ -90,7 +114,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        smettiAscoltoUso()
         lavoro.shutdown()
         super.onDestroy()
     }
@@ -99,7 +122,6 @@ class MainActivity : ComponentActivity() {
         Permesso.NOTIFICHE to Telefono.notificheAttive(this),
         Permesso.POSIZIONE to (Telefono.posizionePermessa(this) && Telefono.posizioneAccesa(this)),
         Permesso.POSIZIONE_SEMPRE to Telefono.posizioneSempre(this),
-        Permesso.USO to Telefono.usoPermesso(this),
         Permesso.ACCESSIBILITA to Telefono.accessibilitaAttiva(this),
         Permesso.AMMINISTRATORE to Telefono.adminAttivo(this),
         Permesso.BATTERIA to Telefono.senzaRisparmioBatteria(this),
@@ -123,6 +145,8 @@ class MainActivity : ComponentActivity() {
             rimanenti = Decisore.rimanenti(uso, regole, avvio),
             ultimoContatto = archivio.ultimoContatto,
             rimozioneConPin = archivio.rimozioneConPin,
+            pinDelGenitore = archivio.pinDelGenitore,
+            batteriaConsigliata = archivio.batteriaConsigliata && !Telefono.senzaRisparmioBatteria(this),
             server = archivio.server,
         )
     }
@@ -162,28 +186,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var ascoltoUso: AppOpsManager.OnOpChangedListener? = null
-
-    /** Appena il permesso è concesso si torna all'app, senza cercarla con «Indietro». */
-    private fun tornaDopoUso() {
-        smettiAscoltoUso()
-        val ascolto = AppOpsManager.OnOpChangedListener { _, pacchetto ->
-            runOnUiThread {
-                if (pacchetto == packageName && ascoltoUso != null && Telefono.usoPermesso(this)) {
-                    smettiAscoltoUso()
-                    riporta(this)
-                }
-            }
-        }
-        ascoltoUso = ascolto
-        getSystemService(AppOpsManager::class.java).startWatchingMode(AppOpsManager.OPSTR_GET_USAGE_STATS, packageName, ascolto)
-    }
-
-    private fun smettiAscoltoUso() {
-        ascoltoUso?.let { getSystemService(AppOpsManager::class.java).stopWatchingMode(it) }
-        ascoltoUso = null
-    }
-
     companion object {
         fun riporta(ctx: Context) = ctx.startActivity(
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -191,12 +193,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private val azioni = Azioni(
-        collega = { server, codice ->
-            archivio.server = server
-            inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME, Telefono.tablet(this)) }) { c ->
-                archivio.token = c.token
-                inSottofondo({ archivio.api().regole() }) { archivio.regole = it }
-            }
+        collega = ::collega,
+        inquadra = {
+            qr.launch(
+                ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
+                    .setOrientationLocked(false).setPrompt(getString(R.string.qr_inquadra)),
+            )
         },
         nuovoPin = { pin ->
             attesa.value = true
@@ -223,13 +225,6 @@ class MainActivity : ComponentActivity() {
                     permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 Permesso.POSIZIONE_SEMPRE -> if (Build.VERSION.SDK_INT >= 29) permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-                Permesso.USO -> {
-                    tornaDopoUso()
-                    apri(
-                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")),
-                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
-                    )
-                }
                 Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni(this))
                 Permesso.AMMINISTRATORE -> apri(
                     Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)

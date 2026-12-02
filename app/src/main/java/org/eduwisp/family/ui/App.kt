@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import org.eduwisp.family.BuildConfig
 import org.eduwisp.family.R
 import org.eduwisp.family.Telefono
+import org.eduwisp.family.regole.CollegaQr
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.regole.Pin
 import org.eduwisp.family.regole.Regole
@@ -78,6 +79,7 @@ import java.time.LocalTime
 /** Azioni delle schermate, eseguite da MainActivity. */
 class Azioni(
     val collega: (server: String, codice: String) -> Unit,
+    val inquadra: () -> Unit,
     val nuovoPin: (String) -> Unit,
     val chiediPermesso: (Permesso) -> Unit,
     val impostazioniApp: () -> Unit,
@@ -94,7 +96,7 @@ class Azioni(
     val disinstalla: () -> Unit,
 )
 
-/** Permessi che servono con queste regole; la batteria è consigliata ma non obbligatoria. */
+/** Permessi che servono con queste regole; la batteria si chiede solo se l'app viene fermata. */
 fun richiesti(r: Regole): List<Permesso> = buildList {
     add(Permesso.NOTIFICHE)
     // Per prima: con il servizio attivo l'app può tornare da sola in primo piano dopo gli altri.
@@ -103,7 +105,6 @@ fun richiesti(r: Regole): List<Permesso> = buildList {
         add(Permesso.POSIZIONE)
         add(Permesso.POSIZIONE_SEMPRE)
     }
-    add(Permesso.USO)
     if (r.protetta) add(Permesso.AMMINISTRATORE)
 }
 
@@ -177,7 +178,7 @@ private fun Collega(serverIniziale: String, attesa: Boolean, azioni: Azioni, mod
     var server by rememberSaveable { mutableStateOf(serverIniziale) }
     var codice by rememberSaveable { mutableStateOf("") }
     var avanzate by rememberSaveable { mutableStateOf(false) }
-    val sicuro = server.startsWith("https://") || (BuildConfig.DEBUG && (server.startsWith("http://10.0.2.2") || server.startsWith("http://127.0.0.1")))
+    val sicuro = CollegaQr.serverSicuro(server, BuildConfig.DEBUG)
     LazyColumn(modo, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item { Spacer(Modifier.height(8.dp)) }
         item { IconaGrande(Icons.Default.Phone) }
@@ -191,6 +192,8 @@ private fun Collega(serverIniziale: String, attesa: Boolean, azioni: Azioni, mod
             }
         }
         item { Text(stringResource(R.string.collega_istruzioni), style = MaterialTheme.typography.bodyLarge) }
+        item { BottoneGrande(stringResource(R.string.qr_bottone), !attesa, azioni.inquadra) }
+        item { Text(stringResource(R.string.qr_oppure)) }
         item {
             OutlinedTextField(
                 value = codice,
@@ -232,7 +235,7 @@ private fun NuovoPin(regole: Regole, salva: (String) -> Unit, modo: Modifier) {
     var ripeti by rememberSaveable { mutableStateOf("") }
     LazyColumn(modo, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item { Spacer(Modifier.height(8.dp)) }
-        item { Passo(1, richiesti(regole).size + 3) } // PIN, permessi, batteria, «pronto»
+        item { Passo(1, richiesti(regole).size + 2) } // PIN, permessi, «pronto»
         item { IconaGrande(Icons.Default.Lock) }
         item { Titolo(stringResource(R.string.pin_nuovo_titolo), centrato = true) }
         item { Text(stringResource(R.string.pin_nuovo_spiegazione, regole.figlio), style = MaterialTheme.typography.bodyLarge) }
@@ -262,7 +265,6 @@ private fun info(p: Permesso) = when (p) {
     Permesso.NOTIFICHE -> InfoPermesso(Icons.Default.Notifications, R.string.perm_notifiche, R.string.perm_notifiche_perche, R.string.perm_notifiche_come)
     Permesso.POSIZIONE -> InfoPermesso(Icons.Default.LocationOn, R.string.perm_posizione, R.string.perm_posizione_perche, R.string.perm_posizione_come)
     Permesso.POSIZIONE_SEMPRE -> InfoPermesso(Icons.Default.LocationOn, R.string.perm_posizione_sempre, R.string.perm_posizione_sempre_perche, R.string.perm_posizione_sempre_come)
-    Permesso.USO -> InfoPermesso(Icons.Default.DateRange, R.string.perm_uso, R.string.perm_uso_perche, R.string.perm_uso_come)
     Permesso.ACCESSIBILITA -> InfoPermesso(Icons.Default.Face, R.string.perm_accessibilita, R.string.perm_accessibilita_perche, R.string.perm_accessibilita_come)
     Permesso.AMMINISTRATORE -> InfoPermesso(Icons.Default.Lock, R.string.perm_admin, R.string.perm_admin_perche, R.string.perm_admin_come)
     Permesso.BATTERIA -> InfoPermesso(Icons.Default.Settings, R.string.perm_batteria, R.string.perm_batteria_perche, R.string.perm_batteria_come)
@@ -271,11 +273,10 @@ private fun info(p: Permesso) = when (p) {
 /** Un permesso alla volta, con il perché e cosa toccare; si va avanti da soli quando è attivo. */
 @Composable
 private fun Configurazione(stato: Stato, azioni: Azioni, modo: Modifier) {
-    var batteriaSaltata by rememberSaveable { mutableStateOf(false) }
-    val passi = richiesti(stato.regole) + Permesso.BATTERIA
-    val prossimo = passi.firstOrNull { stato.permessi[it] != true && !(it == Permesso.BATTERIA && batteriaSaltata) }
-    // Passo 1 è il PIN (se serve), l'ultimo è «tutto pronto».
-    val primo = if (stato.regole.protetta) 2 else 1
+    val passi = richiesti(stato.regole)
+    val prossimo = passi.firstOrNull { stato.permessi[it] != true }
+    // Con il PIN già scelto dal genitore nella sua app c'è un passo in meno; l'ultimo è «tutto pronto».
+    val primo = if (stato.regole.protetta && !stato.pinDelGenitore) 2 else 1
     val totale = passi.size + primo
     LazyColumn(modo, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item { Spacer(Modifier.height(8.dp)) }
@@ -302,9 +303,6 @@ private fun Configurazione(stato: Stato, azioni: Azioni, modo: Modifier) {
                     Text(stringResource(R.string.impostazioni_limitate), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = azioni.impostazioniApp) { Text(stringResource(R.string.apri_info_app)) }
                 }
-            }
-            if (prossimo == Permesso.BATTERIA) {
-                item { TextButton(onClick = { batteriaSaltata = true }) { Text(stringResource(R.string.salta)) } }
             }
         }
     }
@@ -348,6 +346,16 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                         OutlinedButton(onClick = { azioni.chiediPermesso(p) }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.riattiva, stringResource(info(p).titolo)))
                         }
+                    }
+                }
+            }
+        }
+        if (stato.batteriaConsigliata) {
+            item {
+                Scheda(stringResource(R.string.perm_batteria)) {
+                    Text(stringResource(R.string.batteria_serve))
+                    OutlinedButton(onClick = { azioni.chiediPermesso(Permesso.BATTERIA) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.attiva))
                     }
                 }
             }
@@ -493,7 +501,7 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
         }
     }
     if (extra) TempoExtra({ extra = false }) { m, n -> extra = false; azioni.tempoExtra(m, n) }
-    if (areaGenitore) AreaGenitore(azioni) { areaGenitore = false }
+    if (areaGenitore) AreaGenitore(azioni, stato.pinDelGenitore) { areaGenitore = false }
 }
 
 @Composable
@@ -521,7 +529,7 @@ private fun TempoExtra(chiudi: () -> Unit, invia: (Int, String) -> Unit) {
 }
 
 @Composable
-private fun AreaGenitore(azioni: Azioni, chiudi: () -> Unit) {
+private fun AreaGenitore(azioni: Azioni, pinDelGenitore: Boolean, chiudi: () -> Unit) {
     var pin by rememberSaveable { mutableStateOf("") }
     var aperta by rememberSaveable { mutableStateOf(false) }
     var errore by rememberSaveable { mutableStateOf(false) }
@@ -550,6 +558,10 @@ private fun AreaGenitore(azioni: Azioni, chiudi: () -> Unit) {
                     }
                     OutlinedButton(onClick = { azioni.consentiRimozioneConPin(); chiudi() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.consenti_rimozione))
+                    }
+                    if (pinDelGenitore) {
+                        Text(stringResource(R.string.pin_dalla_tua_app))
+                        return@Column
                     }
                     Box(Modifier.height(4.dp))
                     if (azioni.pinCorto()) Text(stringResource(R.string.pin_corto), color = MaterialTheme.colorScheme.error)

@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import org.eduwisp.family.Archivio
 import org.eduwisp.family.BuildConfig
@@ -169,6 +170,11 @@ class ServizioControllo : Service(), LocationListener {
                 appInviate = app
                 archivio.regole = r.valore
                 aggiornaAscolto()
+                val pausa = System.currentTimeMillis() - archivio.ultimoContatto
+                // Dispositivo rimasto acceso ma muto: forse il risparmio batteria ferma l'app.
+                if (archivio.ultimoContatto > 0 && pausa > SILENZIO_MS && SystemClock.elapsedRealtime() > pausa) {
+                    archivio.batteriaConsigliata = true
+                }
                 archivio.ultimoContatto = System.currentTimeMillis()
                 if (posizione != null) inviata = ultima
                 getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(this, archivio))
@@ -182,6 +188,7 @@ class ServizioControllo : Service(), LocationListener {
     companion object {
         private const val TAG = "EduWispFamily"
         const val INTERVALLO_MS = 2 * 60_000L
+        private const val SILENZIO_MS = 20 * 60_000L
         const val NOTIFICA = 1
         const val CANALE = "controllo"
         const val AZIONE_ORA = "org.eduwisp.family.AGGIORNA"

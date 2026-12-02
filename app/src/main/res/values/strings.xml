@@ -23,7 +23,7 @@
     <string name="collega_punto_tempo">Orari e limiti per le app, decisi insieme.</string>
     <string name="collega_punto_visibile">Mai nascosta: una notifica lo ricorda sempre.</string>
     <string name="collega_punto_privato">Messaggi, foto e quello che scrivi restano privati.</string>
-    <string name="collega_istruzioni">Il genitore apre EduWISP Famiglia → Controllo familiare → «Collega un telefono» e legge il codice. Vale 15 minuti.</string>
+    <string name="collega_istruzioni">Il genitore apre EduWISP Famiglia → Controllo familiare → «Collega un telefono»: compare un QR. Vale 15 minuti.</string>
     <string name="codice">Codice di 10 caratteri</string>
     <string name="collega">Collega</string>
     <string name="attendi">Un momento…</string>
@@ -35,7 +35,6 @@
     <string name="passo_di">Passo %1$d di %2$d</string>
     <string name="avanti">Avanti</string>
     <string name="attiva">Attiva</string>
-    <string name="salta">Salta</string>
     <string name="pin_nuovo_titolo">Scegli il PIN del genitore</string>
     <string name="pin_nuovo_spiegazione">Servirà per togliere l\'app o cambiarne le impostazioni sul telefono di %1$s. Almeno 6 cifre, da non dire al figlio.</string>
     <string name="pin_nuovo">PIN</string>
@@ -53,9 +52,6 @@
     <string name="perm_posizione_sempre">Posizione sempre</string>
     <string name="perm_posizione_sempre_perche">Così la posizione si aggiorna anche quando l\'app è chiusa.</string>
     <string name="perm_posizione_sempre_come">Tocca «Attiva», scegli «Consenti sempre» e torna indietro.</string>
-    <string name="perm_uso">Tempo d\'uso delle app</string>
-    <string name="perm_uso_perche">Per contare i minuti di ogni app. Solo i minuti, non cosa si fa.</string>
-    <string name="perm_uso_come">Tocca «Attiva», accendi l\'interruttore e torna indietro.</string>
     <string name="perm_accessibilita">Regole e protezione</string>
     <string name="perm_accessibilita_perche">Per applicare orari e limiti, e chiedere il PIN prima di togliere l\'app.</string>
     <string name="perm_accessibilita_come">Tocca «Attiva», scegli «EduWISP Controllo familiare», accendi l\'interruttore e conferma.</string>
@@ -151,4 +147,10 @@
     <string name="extra_app_oggi">Tempo extra per %1$s: %2$d min</string>
     <string name="regola_limite_dispositivo">Su questo dispositivo: %1$s al giorno</string>
     <string name="chiamata_emergenza">Chiamata di emergenza</string>
+    <string name="qr_bottone">Inquadra il QR del genitore</string>
+    <string name="qr_oppure">Oppure scrivi il codice:</string>
+    <string name="qr_inquadra">Inquadra il QR mostrato da EduWISP Famiglia</string>
+    <string name="qr_non_valido">Questo QR non è di EduWISP Famiglia.</string>
+    <string name="batteria_serve">Il dispositivo ha fermato l\'app per un po\'. Attiva questa opzione per evitarlo.</string>
+    <string name="pin_dalla_tua_app">Il PIN si cambia da EduWISP Famiglia, sul telefono del genitore.</string>
 </resources>

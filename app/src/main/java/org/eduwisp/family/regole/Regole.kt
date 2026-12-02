@@ -42,6 +42,8 @@ data class Regole(
     val consensoPosizione: Boolean? = null,
     /** Il familiare ha confermato la disinstallazione, oppure il figlio ha 18 anni. */
     val rimozioneConsentita: Boolean = false,
+    /** Impronta del PIN scelto dal genitore nella sua app; si salva a parte, non con le regole. */
+    val pin: String? = null,
 ) {
     /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
     val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
@@ -103,6 +105,7 @@ data class Regole(
             maggiorenne = j.optBoolean("maggiorenne"),
             consensoPosizione = if (j.isNull("consenso_posizione")) null else j.optBoolean("consenso_posizione"),
             rimozioneConsentita = j.optBoolean("rimozione_consentita"),
+            pin = j.testo("pin"),
         )
 
         private fun JSONArray?.stringhe(): List<String> =
