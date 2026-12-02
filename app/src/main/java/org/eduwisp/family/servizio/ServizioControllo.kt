@@ -42,6 +42,7 @@ class ServizioControllo : Service(), LocationListener {
     private var inviata: Location? = null
     private var ultimoInvio = 0L
     private var inAscolto = false
+    private var appInviate: List<Pair<String, String>>? = null
 
     private val ciclo = object : Runnable {
         override fun run() {
@@ -162,8 +163,10 @@ class ServizioControllo : Service(), LocationListener {
             ?.let { Posizione(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy.toInt() else null) }
         // Durante la prima configurazione non si segnalano protezioni spente.
         val protezioni = if (archivio.configurato) Telefono.protezioni(this) else emptyMap()
-        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME)) {
+        val app = Telefono.appInstallate(this)
+        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate })) {
             is Esito.Ok -> {
+                appInviate = app
                 archivio.regole = r.valore
                 aggiornaAscolto()
                 archivio.ultimoContatto = System.currentTimeMillis()

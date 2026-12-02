@@ -98,7 +98,7 @@
     <string name="vedono_senza_posizione">%1$s, but without the location</string>
     <string name="cosa_vedono">What they see and what not</string>
     <string name="meno_dettagli">Hide</string>
-    <string name="vedono_elenco">✓ Where the phone is now (only the latest location)\n✓ How long you use each app\n✓ Whether protections are on</string>
+    <string name="vedono_elenco">✓ Where the phone is now (only the latest location)\n✓ Which apps are installed\n✓ How long you use each app\n✓ Whether protections are on</string>
     <string name="non_vedono">✗ Messages, photos, calls\n✗ Visited sites and what you type\n✗ A history of places</string>
     <string name="maggiorenne_titolo">You are 18: you decide</string>
     <string name="consenso_posizione">Share the location</string>

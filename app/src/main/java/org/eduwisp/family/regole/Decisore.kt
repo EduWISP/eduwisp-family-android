@@ -83,11 +83,11 @@ object Decisore {
         if (esente(pacchetto, regole, avvio)) return null
         regole.pausaFino?.let { if (adesso.isBefore(it)) return Motivo.PAUSA }
         if (inNotte(regole, ora)) return Motivo.NOTTE
-        if (pacchetto in regole.appBloccate) return Motivo.BLOCCATA
         val usata = usoComplessivo(uso, regole)[pacchetto] ?: 0
         val extra = regole.tempoExtraApp[pacchetto].orEmpty()
-        // L'extra per questa app vale anche a tempo finito; notte, pausa e blocchi restano.
+        // L'extra per questa app vale anche a tempo finito o se è bloccata; notte e pausa restano.
         if (extra.any { usata < it.fine }) return null
+        if (pacchetto in regole.appBloccate) return Motivo.BLOCCATA
         regole.limitiApp[pacchetto]?.let { if (usata >= (it + extra.sumOf(ExtraApp::minuti)) * 60L) return Motivo.LIMITE_APP }
         if (restano(regole.limiteGiornaliero, usoTotale(uso, regole, avvio), regole) == 0L) return Motivo.LIMITE_GIORNALIERO
         if (restano(regole.limiteDispositivo, usoDispositivo(uso, regole, avvio), regole) == 0L) return Motivo.LIMITE_DISPOSITIVO

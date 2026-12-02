@@ -103,7 +103,7 @@
     <string name="vedono_senza_posizione">%1$s, ma senza la posizione</string>
     <string name="cosa_vedono">Cosa vedono e cosa no</string>
     <string name="meno_dettagli">Nascondi</string>
-    <string name="vedono_elenco">✓ Dove si trova il telefono adesso (solo l\'ultima posizione)\n✓ Quanto usi ogni app\n✓ Se le protezioni sono accese</string>
+    <string name="vedono_elenco">✓ Dove si trova il telefono adesso (solo l\'ultima posizione)\n✓ Quali app sono installate\n✓ Quanto usi ogni app\n✓ Se le protezioni sono accese</string>
     <string name="non_vedono">✗ Messaggi, foto, chiamate\n✗ Siti visitati e quello che scrivi\n✗ Lo storico dei luoghi</string>
     <string name="maggiorenne_titolo">Hai 18 anni: decidi tu</string>
     <string name="consenso_posizione">Condividi la posizione</string>

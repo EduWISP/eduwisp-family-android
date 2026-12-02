@@ -21,6 +21,7 @@ import android.os.Process
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
+import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.regole.Evento
 import org.eduwisp.family.regole.Uso
 import org.eduwisp.family.servizio.Amministratore
@@ -130,6 +131,14 @@ object Telefono {
             .map { it.activityInfo }
             .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
             .map { it.packageName }.toSet()
+    }
+
+    /** App con un'icona, tranne quelle che non si bloccano mai (telefono, impostazioni, questa). */
+    fun appInstallate(ctx: Context): List<Pair<String, String>> {
+        val escluse = avvio(ctx) + tastiere(ctx) + impostazioni(ctx) + Decisore.ESSENZIALI + ctx.packageName
+        return ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }.distinct().filter { it !in escluse }
+            .map { it to nome(ctx, it) }.sortedBy { it.first }
     }
 
     fun tastiere(ctx: Context): Set<String> =

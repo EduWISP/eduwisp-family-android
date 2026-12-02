@@ -8,6 +8,7 @@ Documento vivo: va aggiornato a ogni modifica che riguarda dati personali. Decis
 |---|---|---|---|
 | Posizione attuale (latitudine, longitudine, precisione) | server Family Control | **solo l'ultima**, sovrascritta a ogni invio; non si invia se il genitore la spegne per quel dispositivo (sui tablet parte spenta); cancellata se il maggiorenne revoca il consenso | la famiglia vede dove si trova il telefono adesso |
 | Minuti di uso di oggi per app (nome del pacchetto e nome dell'app) | server | 30 giorni | tempo d'uso e limiti |
+| App installate con un'icona (pacchetto e nome) | server | solo l'elenco attuale | il genitore decide app per app |
 | Stato delle protezioni (accessibilità, amministratore, posizione, dati di utilizzo, notifiche: sì/no) | server | ultimo stato | avvisi al genitore |
 | Richieste di tempo extra (minuti, nota facoltativa) e di disinstallazione | server | come le richieste del server | decisione del genitore |
 | Modello del telefono e versione dell'app | server | finché il telefono è collegato | riconoscere il telefono |

@@ -122,7 +122,7 @@ class BloccoActivity : ComponentActivity() {
             Icon(icona, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp))
             Text(titolo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Text(dettaglio, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            if (motivo == Motivo.LIMITE_APP || motivo == Motivo.LIMITE_GIORNALIERO || motivo == Motivo.LIMITE_DISPOSITIVO) {
+            if (motivo == Motivo.LIMITE_APP || motivo == Motivo.LIMITE_GIORNALIERO || motivo == Motivo.LIMITE_DISPOSITIVO || motivo == Motivo.BLOCCATA) {
                 if (inviata) {
                     Text(stringResource(R.string.extra_inviata), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
                 } else {
@@ -133,7 +133,7 @@ class BloccoActivity : ComponentActivity() {
                         }
                     }
                     // Finito il limite dell'app serve tempo per quell'app; altrimenti sceglie il figlio.
-                    if (motivo != Motivo.LIMITE_APP) {
+                    if (motivo != Motivo.LIMITE_APP && motivo != Motivo.BLOCCATA) {
                         FilterChip(selected = soloApp, onClick = { soloApp = true }, label = { Text(stringResource(R.string.extra_solo_app, app)) })
                         FilterChip(selected = !soloApp, onClick = { soloApp = false }, label = { Text(stringResource(R.string.extra_tutto)) })
                     }

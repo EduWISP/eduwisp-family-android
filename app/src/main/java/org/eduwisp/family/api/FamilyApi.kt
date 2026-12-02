@@ -97,6 +97,7 @@ class FamilyApi(
         uso: List<UsoApp>,
         protezioni: Map<String, Boolean>,
         versione: String,
+        app: List<Pair<String, String>>? = null,
     ): Esito<Regole> {
         val corpo = JSONObject()
             .put("versione", versione)
@@ -105,6 +106,8 @@ class FamilyApi(
                 "uso",
                 JSONArray(uso.map { JSONObject().put("pacchetto", it.pacchetto).put("nome", it.nome).put("secondi", it.secondi) }),
             )
+        // Solo quando cambia: il server tiene l'ultimo elenco.
+        app?.let { l -> corpo.put("app", JSONArray(l.map { JSONObject().put("pacchetto", it.first).put("nome", it.second) })) }
         posizione?.let {
             corpo.put(
                 "posizione",

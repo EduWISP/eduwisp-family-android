@@ -226,11 +226,12 @@ class RegoleTest {
         assertEquals(3600L, Decisore.usoTotale(uso, r))
         assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("gioco", r, uso))
         assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("video", r, uso + ("video" to 3300L)))
-        // Si somma al limite dell'app e non supera blocchi, notte e pausa.
+        // Si somma al limite dell'app, apre a tempo un'app bloccata e non supera la pausa.
         val l = Regole(limitiApp = mapOf("video" to 30), tempoExtraApp = extra)
         assertNull(decidi("video", l, mapOf("video" to 3299L)))
         assertEquals(Motivo.LIMITE_APP, decidi("video", l, mapOf("video" to 3300L)))
-        assertEquals(Motivo.BLOCCATA, decidi("video", l.copy(appBloccate = setOf("video")), uso))
+        assertNull(decidi("video", l.copy(appBloccate = setOf("video")), uso))
+        assertEquals(Motivo.BLOCCATA, decidi("video", l.copy(appBloccate = setOf("video")), mapOf("video" to 3300L)))
         assertEquals(Motivo.PAUSA, decidi("video", l.copy(pausaFino = java.time.Instant.MAX), uso))
     }
 
