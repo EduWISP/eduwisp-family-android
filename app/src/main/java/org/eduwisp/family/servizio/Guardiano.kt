@@ -3,7 +3,10 @@
 package org.eduwisp.family.servizio
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -15,6 +18,7 @@ import org.eduwisp.family.Telefono
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.regole.Protezione
 import org.eduwisp.family.ui.BloccoActivity
+import org.eduwisp.family.ui.MainActivity
 import java.time.Instant
 import java.time.LocalTime
 
@@ -52,6 +56,8 @@ class Guardiano : AccessibilityService() {
         impostazioni = Protezione.IMPOSTAZIONI + delTelefono
         avvio = Telefono.avvio(this) + Telefono.tastiere(this) + delTelefono
         ServizioControllo.avvia(this)
+        // Durante la configurazione si torna subito all'app, senza cercarla con «Indietro».
+        if (archivio.collegato && !archivio.configurato) MainActivity.riporta(this)
         principale.postDelayed(ricontrollo, 30_000)
     }
 
@@ -120,7 +126,14 @@ class Guardiano : AccessibilityService() {
     companion object {
         private const val TAG = "EduWispGuardiano"
 
-        fun apriImpostazioni(): Intent = Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        /** Con l'indicazione della voce da evidenziare, per i dispositivi che la seguono. */
+        fun apriImpostazioni(ctx: Context): Intent {
+            val voce = ComponentName(ctx, Guardiano::class.java).flattenToString()
+            val chiave = ":settings:fragment_args_key"
+            return Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(chiave, voce)
+                .putExtra(":settings:show_fragment_args", Bundle().apply { putString(chiave, voce) })
+        }
     }
 }

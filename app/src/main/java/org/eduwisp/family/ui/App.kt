@@ -97,12 +97,13 @@ class Azioni(
 /** Permessi che servono con queste regole; la batteria è consigliata ma non obbligatoria. */
 fun richiesti(r: Regole): List<Permesso> = buildList {
     add(Permesso.NOTIFICHE)
+    // Per prima: con il servizio attivo l'app può tornare da sola in primo piano dopo gli altri.
+    add(Permesso.ACCESSIBILITA)
     if (r.posizione) {
         add(Permesso.POSIZIONE)
         add(Permesso.POSIZIONE_SEMPRE)
     }
     add(Permesso.USO)
-    add(Permesso.ACCESSIBILITA)
     if (r.protetta) add(Permesso.AMMINISTRATORE)
 }
 

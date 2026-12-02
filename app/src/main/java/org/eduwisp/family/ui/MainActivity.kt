@@ -4,6 +4,7 @@ package org.eduwisp.family.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        smettiAscoltoUso()
         lavoro.shutdown()
         super.onDestroy()
     }
@@ -160,6 +162,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var ascoltoUso: AppOpsManager.OnOpChangedListener? = null
+
+    /** Appena il permesso è concesso si torna all'app, senza cercarla con «Indietro». */
+    private fun tornaDopoUso() {
+        smettiAscoltoUso()
+        val ascolto = AppOpsManager.OnOpChangedListener { _, pacchetto ->
+            runOnUiThread {
+                if (pacchetto == packageName && ascoltoUso != null && Telefono.usoPermesso(this)) {
+                    smettiAscoltoUso()
+                    riporta(this)
+                }
+            }
+        }
+        ascoltoUso = ascolto
+        getSystemService(AppOpsManager::class.java).startWatchingMode(AppOpsManager.OPSTR_GET_USAGE_STATS, packageName, ascolto)
+    }
+
+    private fun smettiAscoltoUso() {
+        ascoltoUso?.let { getSystemService(AppOpsManager::class.java).stopWatchingMode(it) }
+        ascoltoUso = null
+    }
+
+    companion object {
+        fun riporta(ctx: Context) = ctx.startActivity(
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+    }
+
     private val azioni = Azioni(
         collega = { server, codice ->
             archivio.server = server
@@ -193,11 +223,14 @@ class MainActivity : ComponentActivity() {
                     permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 Permesso.POSIZIONE_SEMPRE -> if (Build.VERSION.SDK_INT >= 29) permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-                Permesso.USO -> apri(
-                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")),
-                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
-                )
-                Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni())
+                Permesso.USO -> {
+                    tornaDopoUso()
+                    apri(
+                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")),
+                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                    )
+                }
+                Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni(this))
                 Permesso.AMMINISTRATORE -> apri(
                     Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Telefono.amministratore(this))
