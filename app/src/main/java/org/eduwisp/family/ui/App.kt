@@ -463,6 +463,7 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                 }
                 if (dettagli) {
                     Text(stringResource(R.string.vedono_elenco))
+                    if (r.luoghi.isNotEmpty()) Text(stringResource(R.string.vedono_luoghi, r.luoghi.joinToString(", ")))
                     Text(stringResource(R.string.non_vedono))
                 }
             }

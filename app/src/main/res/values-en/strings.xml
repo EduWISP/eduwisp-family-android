@@ -152,4 +152,7 @@
     <string name="regola_solo_scelte">You can only use these apps: %1$s</string>
     <string name="blocco_nuova_titolo">New app</string>
     <string name="blocco_nuova">%1$s has just been installed. A parent has been told and decides whether you can use it.</string>
+    <string name="mostra">Show</string>
+    <string name="nascondi">Hide</string>
+    <string name="vedono_luoghi">✓ Whether you are at a saved place: %1$s</string>
 </resources>

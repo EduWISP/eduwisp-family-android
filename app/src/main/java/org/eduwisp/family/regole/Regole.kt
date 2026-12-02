@@ -51,6 +51,8 @@ data class Regole(
     val pin: String? = null,
     /** Secondi di posizione in tempo reale chiesti da un familiare; non si salvano. */
     val dalVivo: Int = 0,
+    /** Nomi dei luoghi salvati dai familiari, per trasparenza. */
+    val luoghi: List<String> = emptyList(),
 ) {
     /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
     val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
@@ -82,6 +84,7 @@ data class Regole(
         .put("sempre_consentite", JSONArray(sempreConsentite.sorted()))
         .put("pausa_fino", pausaFino?.toString() ?: JSONObject.NULL)
         .put("posizione", posizione)
+        .put("luoghi", JSONArray(luoghi))
         .put("maggiorenne", maggiorenne)
         .put("consenso_posizione", consensoPosizione ?: JSONObject.NULL)
         .put("rimozione_consentita", rimozioneConsentita)
@@ -120,6 +123,7 @@ data class Regole(
             rimozioneConsentita = j.optBoolean("rimozione_consentita"),
             pin = j.testo("pin"),
             dalVivo = j.optInt("dal_vivo"),
+            luoghi = j.optJSONArray("luoghi").stringhe(),
         )
 
         private fun JSONArray?.stringhe(): List<String> =
