@@ -155,4 +155,7 @@
     <string name="pin_dalla_tua_app">Il PIN si cambia da EduWISP Famiglia, sul telefono del genitore.</string>
     <string name="notifica_dal_vivo">%1$s vede adesso la tua posizione in tempo reale, per pochi minuti.</string>
     <string name="nome_corto">Figlio</string>
+    <string name="regola_solo_scelte">Puoi usare solo queste app: %1$s</string>
+    <string name="blocco_nuova_titolo">App nuova</string>
+    <string name="blocco_nuova">%1$s è stata appena installata. Un tuo genitore è stato avvisato e decide se puoi usarla.</string>
 </resources>

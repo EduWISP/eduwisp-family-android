@@ -93,6 +93,33 @@ class RegoleTest {
     }
 
     @Test
+    fun soloLeAppScelte() {
+        val r = Regole(soloScelte = true, appScelte = setOf("libro"), limitiApp = mapOf("video" to 30))
+        assertEquals(r, Regole.da(org.json.JSONObject(r.json().toString())))
+        assertNull(decidi("libro", r, emptyMap()))
+        assertNull(decidi("video", r, emptyMap()))
+        assertEquals(Motivo.LIMITE_APP, decidi("video", r, mapOf("video" to 1800L)))
+        assertEquals(Motivo.BLOCCATA, decidi("app.nuova", r, emptyMap()))
+        // Sblocco a tempo, finestre di sistema, telefono e questa app restano usabili.
+        assertNull(decidi("app.nuova", r.copy(tempoExtraApp = mapOf("app.nuova" to listOf(org.eduwisp.family.regole.ExtraApp(0, 15)))), emptyMap()))
+        assertNull(Decisore.valuta("sistema.condividi", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, conIcona = false))
+        assertNull(Decisore.valuta("com.android.contacts", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, setOf("com.android.contacts")))
+        assertNull(decidi("org.eduwisp.family", r, emptyMap()))
+    }
+
+    @Test
+    fun appNuoveDaApprovare() {
+        val r = Regole(appApprovate = setOf("libro", "com.google.x"))
+        assertEquals(r, Regole.da(org.json.JSONObject(r.json().toString())))
+        assertNull(decidi("libro", r, emptyMap()))
+        assertEquals(Motivo.NUOVA, decidi("gioco", r, emptyMap()))
+        assertNull(decidi("gioco", Regole(), emptyMap())) // approvazione spenta o elenco non ancora inviato
+        assertNull(decidi("org.eduwisp.family", r, emptyMap()))
+        assertNull(Decisore.valuta("sistema", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, conIcona = false))
+        assertNull(Decisore.valuta("com.android.contacts", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, setOf("com.android.contacts")))
+    }
+
+    @Test
     fun tempoContatoDalServizio() {
         val oggi = java.time.LocalDate.of(2026, 12, 2)
         val c = Contatore(oggi, mapOf("a" to 5_000L))

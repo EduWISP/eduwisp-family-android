@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalTime
 
 /** Perché un'app è bloccata in questo momento. */
-enum class Motivo { PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO }
+enum class Motivo { PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA }
 
 /**
  * Decide se un'app si può usare adesso (ADR-0024). Funzione pura: nessuna chiamata ad Android.
@@ -79,6 +79,8 @@ object Decisore {
         ora: LocalTime,
         adesso: Instant,
         avvio: Set<String> = emptySet(),
+        /** Senza icona sono finestre di sistema (condivisione, scelta dei file): mai nel blocco generale. */
+        conIcona: Boolean = true,
     ): Motivo? {
         if (esente(pacchetto, regole, avvio)) return null
         regole.pausaFino?.let { if (adesso.isBefore(it)) return Motivo.PAUSA }
@@ -88,6 +90,8 @@ object Decisore {
         // L'extra per questa app vale anche a tempo finito o se è bloccata; notte e pausa restano.
         if (extra.any { usata < it.fine }) return null
         if (pacchetto in regole.appBloccate) return Motivo.BLOCCATA
+        if (conIcona && regole.appApprovate != null && pacchetto !in regole.appApprovate) return Motivo.NUOVA
+        if (regole.soloScelte && conIcona && pacchetto !in regole.appScelte && pacchetto !in regole.limitiApp) return Motivo.BLOCCATA
         regole.limitiApp[pacchetto]?.let { if (usata >= (it + extra.sumOf(ExtraApp::minuti)) * 60L) return Motivo.LIMITE_APP }
         if (restano(regole.limiteGiornaliero, usoTotale(uso, regole, avvio), regole) == 0L) return Motivo.LIMITE_GIORNALIERO
         if (restano(regole.limiteDispositivo, usoDispositivo(uso, regole, avvio), regole) == 0L) return Motivo.LIMITE_DISPOSITIVO

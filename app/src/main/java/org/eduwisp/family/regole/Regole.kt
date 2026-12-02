@@ -33,6 +33,11 @@ data class Regole(
     val notteDalle: LocalTime? = null,
     val notteFino: LocalTime? = null,
     val appBloccate: Set<String> = emptySet(),
+    /** Tutto bloccato, anche le app nuove, tranne [appScelte] e quelle con un tempo. */
+    val soloScelte: Boolean = false,
+    val appScelte: Set<String> = emptySet(),
+    /** App che c'erano già o approvate dal genitore; null = le app nuove non si bloccano. */
+    val appApprovate: Set<String>? = null,
     val limitiApp: Map<String, Int> = emptyMap(),
     val sempreConsentite: Set<String> = emptySet(),
     val pausaFino: Instant? = null,
@@ -70,6 +75,9 @@ data class Regole(
         .put("notte_dalle", notteDalle?.let(::ora) ?: JSONObject.NULL)
         .put("notte_fino", notteFino?.let(::ora) ?: JSONObject.NULL)
         .put("app_bloccate", JSONArray(appBloccate.sorted()))
+        .put("solo_scelte", soloScelte)
+        .put("app_scelte", JSONArray(appScelte.sorted()))
+        .put("app_approvate", appApprovate?.let { JSONArray(it.sorted()) } ?: JSONObject.NULL)
         .put("limiti_app", JSONObject(limitiApp))
         .put("sempre_consentite", JSONArray(sempreConsentite.sorted()))
         .put("pausa_fino", pausaFino?.toString() ?: JSONObject.NULL)
@@ -98,6 +106,9 @@ data class Regole(
             notteDalle = j.orario("notte_dalle"),
             notteFino = j.orario("notte_fino"),
             appBloccate = j.optJSONArray("app_bloccate").stringhe().toSet(),
+            soloScelte = j.optBoolean("solo_scelte"),
+            appScelte = j.optJSONArray("app_scelte").stringhe().toSet(),
+            appApprovate = j.optJSONArray("app_approvate")?.stringhe()?.toSet(),
             limitiApp = j.optJSONObject("limiti_app")?.let { o ->
                 o.keys().asSequence().mapNotNull { k -> o.optInt(k, -1).takeIf { it >= 0 }?.let { k to it } }.toMap()
             }.orEmpty(),

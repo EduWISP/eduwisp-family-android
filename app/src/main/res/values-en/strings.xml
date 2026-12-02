@@ -149,4 +149,7 @@
     <string name="pin_dalla_tua_app">Change the PIN in EduWISP Family, on the parent\'s phone.</string>
     <string name="notifica_dal_vivo">%1$s can see your live location now, for a few minutes.</string>
     <string name="nome_corto">Child</string>
+    <string name="regola_solo_scelte">You can only use these apps: %1$s</string>
+    <string name="blocco_nuova_titolo">New app</string>
+    <string name="blocco_nuova">%1$s has just been installed. A parent has been told and decides whether you can use it.</string>
 </resources>

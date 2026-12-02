@@ -19,6 +19,7 @@ import org.eduwisp.family.Archivio
 import org.eduwisp.family.R
 import org.eduwisp.family.Telefono
 import org.eduwisp.family.regole.Decisore
+import org.eduwisp.family.regole.Motivo
 import org.eduwisp.family.regole.Protezione
 import org.eduwisp.family.ui.BloccoActivity
 import org.eduwisp.family.ui.MainActivity
@@ -129,8 +130,11 @@ class Guardiano : AccessibilityService() {
             LocalTime.now(),
             Instant.now(),
             avvio,
+            conIcona = packageManager.getLaunchIntentForPackage(pacchetto) != null,
         ) ?: return
         Log.i(TAG, "bloccata $pacchetto: $motivo")
+        // L'avviso al genitore parte subito, senza aspettare il prossimo invio.
+        if (motivo == Motivo.NUOVA) ServizioControllo.avvia(this, subito = true)
         // La schermata di blocco copre l'app e spiega il perché; il suo tasto porta alla Home.
         attuale = null
         startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto), pacchetto))

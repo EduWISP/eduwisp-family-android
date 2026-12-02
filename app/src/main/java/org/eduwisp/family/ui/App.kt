@@ -435,6 +435,11 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                     nessuna = false
                     Riga(Icons.Default.Star, stringResource(R.string.regola_notte, r.notteDalle.toString(), r.notteFino.toString()))
                 }
+                if (r.soloScelte) {
+                    nessuna = false
+                    val scelte = (r.appScelte + r.limitiApp.keys).map { Telefono.nome(ctx, it) }.sorted()
+                    Riga(Icons.Default.Lock, stringResource(R.string.regola_solo_scelte, scelte.joinToString(", ").ifBlank { "—" }))
+                }
                 if (r.appBloccate.isNotEmpty()) {
                     nessuna = false
                     Riga(Icons.Default.Lock, stringResource(R.string.regola_bloccate, r.appBloccate.joinToString(", ") { Telefono.nome(ctx, it) }))

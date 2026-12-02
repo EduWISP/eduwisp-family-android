@@ -110,6 +110,7 @@ class BloccoActivity : ComponentActivity() {
             )
             Motivo.NOTTE -> Triple(Icons.Default.Star, stringResource(R.string.blocco_notte_titolo), stringResource(R.string.blocco_notte, r.notteFino?.toString() ?: ""))
             Motivo.BLOCCATA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_app_titolo), stringResource(R.string.blocco_app, app))
+            Motivo.NUOVA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_nuova_titolo), stringResource(R.string.blocco_nuova, app))
             Motivo.LIMITE_APP -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_app, app))
             Motivo.LIMITE_GIORNALIERO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite))
             Motivo.LIMITE_DISPOSITIVO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_dispositivo))
