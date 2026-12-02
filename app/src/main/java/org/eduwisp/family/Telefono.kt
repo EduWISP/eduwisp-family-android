@@ -89,7 +89,30 @@ object Telefono {
     fun avvio(ctx: Context): Set<String> =
         ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .map { it.activityInfo.packageName }.toSet() +
-            setOfNotNull(ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage)
+            setOfNotNull(ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage) + emergenza(ctx)
+
+    const val TASTIERA_EMERGENZA = "com.android.phone.EmergencyDialer.DIAL"
+
+    /** Può telefonare: senza, il pulsante di emergenza non avrebbe senso. */
+    fun telefona(ctx: Context) = ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+
+    /**
+     * App di sistema con cui si chiama, anche in emergenza: cambiano con la marca (su Huawei è
+     * «Contatti») e nessuna regola le blocca mai. Solo di sistema: un'app scaricata che dichiara
+     * di telefonare resta soggetta ai limiti.
+     */
+    fun emergenza(ctx: Context): Set<String> {
+        val numero = Uri.parse("tel:112")
+        return listOf(
+            Intent(Intent.ACTION_DIAL, numero),
+            Intent(TASTIERA_EMERGENZA),
+            Intent("android.intent.action.DIAL_EMERGENCY"),
+            Intent("android.intent.action.CALL_EMERGENCY", numero),
+        ).flatMap { ctx.packageManager.queryIntentActivities(it, 0) }
+            .map { it.activityInfo }
+            .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+            .map { it.packageName }.toSet()
+    }
 
     /**
      * Le app di questo telefono per impostazioni, dettagli delle app e disinstallazione: cambiano

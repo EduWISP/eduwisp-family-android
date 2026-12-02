@@ -188,6 +188,13 @@ class RegoleTest {
     }
 
     @Test
+    fun telefonoMaiBloccato() {
+        // Pausa, blocco esplicito e tempo finito insieme: l'app per chiamare resta libera.
+        val r = Regole(limiteGiornaliero = 0, pausaFino = java.time.Instant.MAX, appBloccate = setOf("com.android.contacts"), notteDalle = java.time.LocalTime.MIN, notteFino = java.time.LocalTime.MAX)
+        assertNull(Decisore.valuta("com.android.contacts", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, setOf("com.android.contacts")))
+    }
+
+    @Test
     fun pinSuAndroid7() {
         val sale = ByteArray(16) { it.toByte() }
         val sistema = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")

@@ -3,6 +3,9 @@
 package org.eduwisp.family.ui
 
 import android.content.Context
+import org.eduwisp.family.Telefono
+import android.net.Uri
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -147,7 +150,28 @@ class BloccoActivity : ComponentActivity() {
                 }
             }
             Button(onClick = ::casa, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.torna_home)) }
+            Emergenza()
             Text(stringResource(R.string.sempre_possibile), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        }
+    }
+
+    /** Sempre a portata di mano, anche in pausa o di notte: apre la tastiera, non chiama da sola. */
+    @Composable
+    private fun Emergenza() {
+        if (!Telefono.telefona(this)) return
+        OutlinedButton(onClick = {
+            for (i in listOf(Intent(Telefono.TASTIERA_EMERGENZA), Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))) {
+                try {
+                    startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    break
+                } catch (e: ActivityNotFoundException) {
+                    continue
+                } catch (e: SecurityException) {
+                    continue
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text(stringResource(R.string.chiamata_emergenza), color = MaterialTheme.colorScheme.error)
         }
     }
 
@@ -192,6 +216,7 @@ class BloccoActivity : ComponentActivity() {
                 Text(stringResource(R.string.conferma))
             }
             OutlinedButton(onClick = ::casa, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.annulla)) }
+            Emergenza()
         }
     }
 
