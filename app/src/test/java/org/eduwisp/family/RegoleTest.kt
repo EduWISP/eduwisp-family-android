@@ -289,7 +289,7 @@ class RegoleTest {
     }
 
     @Test
-    fun `le emergenze si ricordano solo quando e fermo tutto il dispositivo`() {
+    fun `il pulsante di emergenza c e solo quando e fermo tutto il dispositivo`() {
         assertEquals(
             setOf(Motivo.PAUSA, Motivo.NOTTE, Motivo.LIMITE_GIORNALIERO, Motivo.LIMITE_DISPOSITIVO),
             Motivo.values().filter { it.tutto }.toSet(),

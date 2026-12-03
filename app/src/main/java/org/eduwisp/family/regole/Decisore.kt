@@ -9,7 +9,7 @@ import java.time.LocalTime
 enum class Motivo {
     PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA;
 
-    /** È fermo tutto il dispositivo, non una sola app: solo allora si ricordano le emergenze. */
+    /** È fermo tutto il dispositivo, non una sola app: solo allora c'è il pulsante di emergenza. */
     val tutto get() = this == PAUSA || this == NOTTE || this == LIMITE_GIORNALIERO || this == LIMITE_DISPOSITIVO
 }
 
