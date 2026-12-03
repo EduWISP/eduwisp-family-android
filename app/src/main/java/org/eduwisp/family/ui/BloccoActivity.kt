@@ -3,6 +3,9 @@
 package org.eduwisp.family.ui
 
 import android.content.Context
+import org.eduwisp.family.Telefono
+import android.net.Uri
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -74,10 +77,11 @@ class BloccoActivity : ComponentActivity() {
     private fun mostra(intent: Intent) {
         val motivo = intent.getStringExtra(MOTIVO)?.let { runCatching { Motivo.valueOf(it) }.getOrNull() }
         val app = intent.getStringExtra(APP).orEmpty()
+        val pacchetto = intent.getStringExtra(PACCHETTO).orEmpty()
         setContent {
             Tema {
                 Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    if (motivo == null) Pin() else Blocco(motivo, app)
+                    if (motivo == null) Pin() else Blocco(motivo, app, pacchetto)
                 }
             }
         }
@@ -89,10 +93,11 @@ class BloccoActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Blocco(motivo: Motivo, app: String) {
+    private fun Blocco(motivo: Motivo, app: String, pacchetto: String) {
         val ambito = rememberCoroutineScope()
         var inviata by remember { mutableStateOf(false) }
         var minuti by remember { mutableStateOf(30) }
+        var soloApp by remember { mutableStateOf(true) }
         val r = archivio.regole
         val (icona, titolo, dettaglio) = when (motivo) {
             Motivo.PAUSA -> Triple(
@@ -105,8 +110,10 @@ class BloccoActivity : ComponentActivity() {
             )
             Motivo.NOTTE -> Triple(Icons.Default.Star, stringResource(R.string.blocco_notte_titolo), stringResource(R.string.blocco_notte, r.notteFino?.toString() ?: ""))
             Motivo.BLOCCATA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_app_titolo), stringResource(R.string.blocco_app, app))
+            Motivo.NUOVA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_nuova_titolo), stringResource(R.string.blocco_nuova, app))
             Motivo.LIMITE_APP -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_app, app))
             Motivo.LIMITE_GIORNALIERO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite))
+            Motivo.LIMITE_DISPOSITIVO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_dispositivo))
         }
         Column(
             Modifier.fillMaxSize().padding(24.dp),
@@ -116,7 +123,7 @@ class BloccoActivity : ComponentActivity() {
             Icon(icona, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp))
             Text(titolo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Text(dettaglio, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            if (motivo == Motivo.LIMITE_APP || motivo == Motivo.LIMITE_GIORNALIERO) {
+            if (motivo == Motivo.LIMITE_APP || motivo == Motivo.LIMITE_GIORNALIERO || motivo == Motivo.LIMITE_DISPOSITIVO || motivo == Motivo.BLOCCATA) {
                 if (inviata) {
                     Text(stringResource(R.string.extra_inviata), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
                 } else {
@@ -126,9 +133,14 @@ class BloccoActivity : ComponentActivity() {
                             FilterChip(selected = minuti == m, onClick = { minuti = m }, label = { Text(stringResource(R.string.minuti, m)) })
                         }
                     }
+                    // Finito il limite dell'app serve tempo per quell'app; altrimenti sceglie il figlio.
+                    if (motivo != Motivo.LIMITE_APP && motivo != Motivo.BLOCCATA) {
+                        FilterChip(selected = soloApp, onClick = { soloApp = true }, label = { Text(stringResource(R.string.extra_solo_app, app)) })
+                        FilterChip(selected = !soloApp, onClick = { soloApp = false }, label = { Text(stringResource(R.string.extra_tutto)) })
+                    }
                     OutlinedButton(onClick = {
                         ambito.launch {
-                            val esito = withContext(Dispatchers.IO) { archivio.api().tempoExtra(minuti, app) }
+                            val esito = withContext(Dispatchers.IO) { if (soloApp) archivio.api().tempoExtra(minuti, "", pacchetto, app) else archivio.api().tempoExtra(minuti, "") }
                             when (esito) {
                                 is Esito.Ok -> inviata = true
                                 is Esito.Errore -> avviso(esito.messaggio)
@@ -139,7 +151,27 @@ class BloccoActivity : ComponentActivity() {
                 }
             }
             Button(onClick = ::casa, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.torna_home)) }
-            Text(stringResource(R.string.sempre_possibile), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            if (motivo.tutto) Emergenza()
+        }
+    }
+
+    /** Sempre a portata di mano, anche in pausa o di notte: apre la tastiera, non chiama da sola. */
+    @Composable
+    private fun Emergenza() {
+        if (!Telefono.telefona(this)) return
+        OutlinedButton(onClick = {
+            for (i in listOf(Intent(Telefono.TASTIERA_EMERGENZA), Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))) {
+                try {
+                    startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    break
+                } catch (e: ActivityNotFoundException) {
+                    continue
+                } catch (e: SecurityException) {
+                    continue
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text(stringResource(R.string.chiamata_emergenza), color = MaterialTheme.colorScheme.error)
         }
     }
 
@@ -184,6 +216,7 @@ class BloccoActivity : ComponentActivity() {
                 Text(stringResource(R.string.conferma))
             }
             OutlinedButton(onClick = ::casa, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.annulla)) }
+            Emergenza()
         }
     }
 
@@ -192,12 +225,13 @@ class BloccoActivity : ComponentActivity() {
     companion object {
         private const val MOTIVO = "motivo"
         private const val APP = "app"
+        private const val PACCHETTO = "pacchetto"
 
         private fun base(ctx: Context) = Intent(ctx, BloccoActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-        fun blocco(ctx: Context, motivo: Motivo, app: String): Intent =
-            base(ctx).putExtra(MOTIVO, motivo.name).putExtra(APP, app)
+        fun blocco(ctx: Context, motivo: Motivo, app: String, pacchetto: String): Intent =
+            base(ctx).putExtra(MOTIVO, motivo.name).putExtra(APP, app).putExtra(PACCHETTO, pacchetto)
 
         fun pin(ctx: Context): Intent = base(ctx)
     }

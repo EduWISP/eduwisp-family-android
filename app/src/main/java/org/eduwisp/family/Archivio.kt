@@ -12,6 +12,7 @@ import org.eduwisp.family.regole.Regole
 import org.json.JSONException
 import org.json.JSONObject
 import java.security.KeyStore
+import java.time.LocalDate
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -41,8 +42,24 @@ class Archivio(context: Context) {
             } catch (e: JSONException) {
                 null
             }
-        } ?: Regole()
-        set(v) = prefs.edit().putString("regole", v.json().toString()).apply()
+        }?.per(LocalDate.now()) ?: Regole()
+        set(v) {
+            val e = prefs.edit().putString("regole", v.json().toString())
+            // PIN nuovo o cambiato dal genitore: sostituisce quello sul telefono.
+            if (v.pin != null && v.pin != prefs.getString("pin_server", null)) {
+                e.putString("pin", v.pin).putString("pin_server", v.pin).putInt("errori_pin", 0)
+                    .putLong("pin_bloccato_fino", 0).putBoolean("pin_corto", false)
+            }
+            e.apply()
+        }
+
+    /** Il PIN arriva dall'app del genitore: qui non si cambia. */
+    val pinDelGenitore: Boolean get() = prefs.getString("pin_server", null) != null
+
+    /** L'app è rimasta a lungo senza comunicare: conviene toglierla dal risparmio batteria. */
+    var batteriaConsigliata: Boolean
+        get() = prefs.getBoolean("batteria_consigliata", false)
+        set(v) = prefs.edit().putBoolean("batteria_consigliata", v).apply()
 
     /** Ultimo contatto riuscito con il server (ms). */
     var ultimoContatto: Long

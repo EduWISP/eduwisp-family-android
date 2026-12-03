@@ -18,6 +18,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import org.eduwisp.family.Archivio
 import org.eduwisp.family.BuildConfig
@@ -41,12 +43,43 @@ class ServizioControllo : Service(), LocationListener {
     private var ultima: Location? = null
     private var inviata: Location? = null
     private var ultimoInvio = 0L
+    private var inAscolto = false
+    private var appInviate: List<Pair<String, String>>? = null
 
     private val ciclo = object : Runnable {
         override fun run() {
             invia()
             lavoro.postDelayed(this, INTERVALLO_MS)
         }
+    }
+
+    /** Fino a quando (elapsedRealtime) un familiare segue la posizione in tempo reale. */
+    private var vivoFino = 0L
+    private val dalVivo: Boolean get() = SystemClock.elapsedRealtime() < vivoFino
+
+    /**
+     * Senza servizi Google non ci sono notifiche push: si chiede spesso se c'è una novità, più di
+     * rado a schermo spento per risparmiare batteria.
+     */
+    private val sonda = object : Runnable {
+        override fun run() {
+            val acceso = getSystemService(PowerManager::class.java).isInteractive
+            if (dalVivo) {
+                invia()
+            } else if (archivio.collegato) {
+                if (inAscolto && vivoFino > 0) ascoltaPosizione() // finito: ritmo normale
+                vivoFino = 0
+                val r = archivio.api().novita()
+                if (r is Esito.Ok && (r.valore.first != archivio.regole.versione || r.valore.second > 0)) invia()
+            }
+            lavoro.postDelayed(this, if (dalVivo) VIVO_MS else if (acceso) SONDA_MS else SONDA_SPENTO_MS)
+        }
+    }
+
+    private fun aggiornaDalVivo(secondi: Int) {
+        val prima = dalVivo
+        vivoFino = if (secondi > 0 && archivio.regole.posizione) SystemClock.elapsedRealtime() + secondi * 1000L else if (prima) 1 else vivoFino
+        if (dalVivo && !prima && inAscolto) ascoltaPosizione()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -60,6 +93,7 @@ class ServizioControllo : Service(), LocationListener {
         inPrimoPiano()
         ascoltaPosizione()
         lavoro.post(ciclo)
+        lavoro.postDelayed(sonda, SONDA_MS)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -83,7 +117,9 @@ class ServizioControllo : Service(), LocationListener {
     private fun inPrimoPiano() {
         val n = notifica(this, archivio)
         when {
-            Telefono.posizionePermessa(this) -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            // Prima di Android 10 i servizi in primo piano non hanno un tipo.
+            Build.VERSION.SDK_INT < 29 -> startForeground(NOTIFICA, n)
+            archivio.regole.posizione && Telefono.posizionePermessa(this) -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             // Senza permesso di posizione il servizio resta attivo per regole e protezioni.
             Build.VERSION.SDK_INT >= 34 -> startForeground(NOTIFICA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else -> startForeground(NOTIFICA, n)
@@ -92,20 +128,44 @@ class ServizioControllo : Service(), LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun ascoltaPosizione() {
-        if (!Telefono.posizionePermessa(this)) return
+        if (!archivio.regole.posizione || !Telefono.posizionePermessa(this)) return
+        inAscolto = true
         val lm = getSystemService(LocationManager::class.java)
         for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
             if (p in lm.allProviders) {
                 lm.getLastKnownLocation(p)?.let(::onLocationChanged)
-                lm.requestLocationUpdates(p, 60_000L, 25f, this, filo.looper)
+                // Una nuova richiesta sostituisce la precedente dello stesso ascoltatore.
+                lm.requestLocationUpdates(p, if (dalVivo) 5_000L else 60_000L, if (dalVivo) 0f else 25f, this, filo.looper)
             }
+        }
+    }
+
+    /** Il familiare può accendere o spegnere la posizione di questo dispositivo: GPS solo se serve. */
+    private fun aggiornaAscolto() {
+        val serve = archivio.regole.posizione && Telefono.posizionePermessa(this)
+        if (serve == inAscolto) return
+        try {
+            if (serve) {
+                inPrimoPiano()
+                ascoltaPosizione()
+            } else {
+                getSystemService(LocationManager::class.java).removeUpdates(this)
+                inAscolto = false
+                ultima = null
+                inviata = null
+                inPrimoPiano()
+            }
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "posizione: ${e.message}")
+        } catch (e: SecurityException) {
+            Log.w(TAG, "posizione: ${e.message}")
         }
     }
 
     override fun onLocationChanged(location: Location) {
         val prima = ultima
         // La più precisa tra le recenti (meno di 2 minuti di differenza).
-        if (prima == null || location.time - prima.time > 120_000 || location.accuracy <= prima.accuracy) {
+        if (prima == null || location.time - prima.time > (if (dalVivo) 15_000 else 120_000) || location.accuracy <= prima.accuracy) {
             ultima = location
         }
         // Spostamento sensibile: invio subito, ma non più di uno al minuto.
@@ -136,12 +196,21 @@ class ServizioControllo : Service(), LocationListener {
             ?.let { Posizione(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy.toInt() else null) }
         // Durante la prima configurazione non si segnalano protezioni spente.
         val protezioni = if (archivio.configurato) Telefono.protezioni(this) else emptyMap()
-        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME)) {
+        val app = Telefono.appInstallate(this)
+        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate })) {
             is Esito.Ok -> {
+                appInviate = app
                 archivio.regole = r.valore
+                aggiornaAscolto()
+                aggiornaDalVivo(r.valore.dalVivo)
+                val pausa = System.currentTimeMillis() - archivio.ultimoContatto
+                // Dispositivo rimasto acceso ma muto: forse il risparmio batteria ferma l'app.
+                if (archivio.ultimoContatto > 0 && pausa > SILENZIO_MS && SystemClock.elapsedRealtime() > pausa) {
+                    archivio.batteriaConsigliata = true
+                }
                 archivio.ultimoContatto = System.currentTimeMillis()
                 if (posizione != null) inviata = ultima
-                getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(this, archivio))
+                getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(this, archivio, dalVivo))
                 sendBroadcast(Intent(AGGIORNATE).setPackage(packageName))
             }
             is Esito.Errore -> Log.w(TAG, "stato: ${r.codice} ${r.messaggio}")
@@ -152,6 +221,10 @@ class ServizioControllo : Service(), LocationListener {
     companion object {
         private const val TAG = "EduWispFamily"
         const val INTERVALLO_MS = 2 * 60_000L
+        private const val SONDA_MS = 20_000L
+        private const val SONDA_SPENTO_MS = 60_000L
+        private const val VIVO_MS = 10_000L
+        private const val SILENZIO_MS = 20 * 60_000L
         const val NOTIFICA = 1
         const val CANALE = "controllo"
         const val AZIONE_ORA = "org.eduwisp.family.AGGIORNA"
@@ -162,7 +235,7 @@ class ServizioControllo : Service(), LocationListener {
             val i = Intent(ctx, ServizioControllo::class.java)
             if (subito) i.action = AZIONE_ORA
             try {
-                ctx.startForegroundService(i)
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
             } catch (e: IllegalStateException) {
                 // Avvio in background non consentito: riproverà il Guardiano o il riavvio.
                 Log.w(TAG, "avvio del servizio: ${e.message}")
@@ -172,6 +245,7 @@ class ServizioControllo : Service(), LocationListener {
         }
 
         fun canale(ctx: Context) {
+            if (Build.VERSION.SDK_INT < 26) return // i canali arrivano con Android 8
             val c = NotificationChannel(CANALE, ctx.getString(R.string.canale_controllo), NotificationManager.IMPORTANCE_LOW)
             c.description = ctx.getString(R.string.canale_controllo_descrizione)
             c.setShowBadge(false)
@@ -179,10 +253,12 @@ class ServizioControllo : Service(), LocationListener {
         }
 
         /** Mai nascosta: chi vede la posizione e se è condivisa. */
-        fun notifica(ctx: Context, archivio: Archivio): Notification {
+        fun notifica(ctx: Context, archivio: Archivio, dalVivo: Boolean = false): Notification {
             val r = archivio.regole
             val chi = r.familiari.joinToString(", ").ifBlank { ctx.getString(R.string.i_tuoi_familiari) }
-            val testo = if (r.posizione) {
+            val testo = if (dalVivo) {
+                ctx.getString(R.string.notifica_dal_vivo, chi)
+            } else if (r.posizione) {
                 ctx.getString(R.string.notifica_posizione, chi)
             } else {
                 ctx.getString(R.string.notifica_senza_posizione, chi)
@@ -193,7 +269,13 @@ class ServizioControllo : Service(), LocationListener {
                 Intent(ctx, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            val b = Notification.Builder(ctx, CANALE)
+            @Suppress("DEPRECATION")
+            val base = if (Build.VERSION.SDK_INT >= 26) {
+                Notification.Builder(ctx, CANALE)
+            } else {
+                Notification.Builder(ctx).setPriority(Notification.PRIORITY_LOW)
+            }
+            val b = base
                 .setSmallIcon(R.drawable.ic_notifica)
                 .setContentTitle(ctx.getString(R.string.notifica_titolo))
                 .setContentText(testo)

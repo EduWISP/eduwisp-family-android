@@ -83,11 +83,16 @@ class FamilyApi(
         }
     }
 
-    fun collega(codice: String, modello: String, versione: String): Esito<Collegamento> = chiama(
+    fun collega(codice: String, modello: String, versione: String, tablet: Boolean = false): Esito<Collegamento> = chiama(
         "POST",
         "collega",
-        JSONObject().put("codice", codice).put("modello", modello).put("versione", versione),
+        JSONObject().put("codice", codice).put("modello", modello).put("versione", versione)
+            .put("tipo", if (tablet) "tablet" else "phone"),
     ) { JSONObject(it).let { j -> Collegamento(j.getString("telefono"), j.getString("token"), j.getString("figlio")) } }
+
+    /** Versione delle regole e secondi di posizione in tempo reale: leggera, si chiede spesso. */
+    fun novita(): Esito<Pair<Int, Int>> =
+        chiama("GET", "novita", null) { JSONObject(it).let { j -> j.getInt("versione") to j.optInt("dal_vivo") } }
 
     fun regole(): Esito<Regole> = chiama("GET", "regole", null) { Regole.da(JSONObject(it)) }
 
@@ -96,6 +101,7 @@ class FamilyApi(
         uso: List<UsoApp>,
         protezioni: Map<String, Boolean>,
         versione: String,
+        app: List<Pair<String, String>>? = null,
     ): Esito<Regole> {
         val corpo = JSONObject()
             .put("versione", versione)
@@ -104,6 +110,8 @@ class FamilyApi(
                 "uso",
                 JSONArray(uso.map { JSONObject().put("pacchetto", it.pacchetto).put("nome", it.nome).put("secondi", it.secondi) }),
             )
+        // Solo quando cambia: il server tiene l'ultimo elenco.
+        app?.let { l -> corpo.put("app", JSONArray(l.map { JSONObject().put("pacchetto", it.first).put("nome", it.second) })) }
         posizione?.let {
             corpo.put(
                 "posizione",
@@ -113,8 +121,12 @@ class FamilyApi(
         return chiama("POST", "stato", corpo) { Regole.da(JSONObject(it)) }
     }
 
-    fun tempoExtra(minuti: Int, nota: String): Esito<Unit> =
-        chiama("POST", "tempo-extra", JSONObject().put("minuti", minuti).put("nota", nota)) { }
+    /** Con [pacchetto] la richiesta vale solo per quell'app. */
+    fun tempoExtra(minuti: Int, nota: String, pacchetto: String = "", nome: String = ""): Esito<Unit> = chiama(
+        "POST",
+        "tempo-extra",
+        JSONObject().put("minuti", minuti).put("nota", nota).put("pacchetto", pacchetto).put("nome", nome),
+    ) { }
 
     fun chiediRimozione(): Esito<Regole> = chiama("POST", "rimozione", JSONObject()) { Regole.da(JSONObject(it)) }
 

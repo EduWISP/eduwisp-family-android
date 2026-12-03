@@ -13,16 +13,20 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import org.eduwisp.family.Archivio
 import org.eduwisp.family.BuildConfig
 import org.eduwisp.family.R
 import org.eduwisp.family.Telefono
 import org.eduwisp.family.api.Esito
+import org.eduwisp.family.regole.CollegaQr
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.servizio.Guardiano
 import org.eduwisp.family.servizio.ServizioControllo
@@ -37,13 +41,17 @@ data class Stato(
     val permessi: Map<Permesso, Boolean>,
     val usoOggi: List<Pair<String, Long>>,
     val usoTotale: Long,
+    /** Parte di [usoTotale] fatta sugli altri dispositivi. */
+    val usoAltrove: Long,
     val rimanenti: Long?,
     val ultimoContatto: Long,
     val rimozioneConPin: Boolean,
+    val pinDelGenitore: Boolean,
+    val batteriaConsigliata: Boolean,
     val server: String,
 )
 
-enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, USO, ACCESSIBILITA, AMMINISTRATORE, BATTERIA }
+enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, ACCESSIBILITA, AMMINISTRATORE, BATTERIA }
 
 class MainActivity : ComponentActivity() {
     private val archivio by lazy { Archivio(this) }
@@ -52,6 +60,26 @@ class MainActivity : ComponentActivity() {
     private val lavoro = Executors.newSingleThreadExecutor()
 
     private val permessiAndroid = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { ricalcola() }
+
+    private val qr = registerForActivityResult(ScanContract()) { r ->
+        val testo = r.contents ?: return@registerForActivityResult // annullato
+        val letto = CollegaQr.leggi(testo, BuildConfig.DEBUG)
+        if (letto == null) {
+            avviso(getString(R.string.qr_non_valido))
+        } else {
+            collega(letto.first, letto.second)
+            // La fotocamera serviva solo per questo: il permesso si restituisce.
+            if (Build.VERSION.SDK_INT >= 33) revokeSelfPermissionOnKill(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun collega(server: String, codice: String) {
+        archivio.server = server
+        inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME, Telefono.tablet(this)) }) { c ->
+            archivio.token = c.token
+            inSottofondo({ archivio.api().regole() }) { archivio.regole = it }
+        }
+    }
 
     private val aggiornate = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = ricalcola()
@@ -94,7 +122,6 @@ class MainActivity : ComponentActivity() {
         Permesso.NOTIFICHE to Telefono.notificheAttive(this),
         Permesso.POSIZIONE to (Telefono.posizionePermessa(this) && Telefono.posizioneAccesa(this)),
         Permesso.POSIZIONE_SEMPRE to Telefono.posizioneSempre(this),
-        Permesso.USO to Telefono.usoPermesso(this),
         Permesso.ACCESSIBILITA to Telefono.accessibilitaAttiva(this),
         Permesso.AMMINISTRATORE to Telefono.adminAttivo(this),
         Permesso.BATTERIA to Telefono.senzaRisparmioBatteria(this),
@@ -102,8 +129,10 @@ class MainActivity : ComponentActivity() {
 
     private fun ricalcola() {
         val regole = archivio.regole
-        val avvio = Telefono.avvio(this) + Telefono.tastiere(this)
+        val avvio = Telefono.avvio(this) + Telefono.tastiere(this) + Telefono.impostazioni(this)
         val uso = Telefono.usoOggi(this).filterKeys { !Decisore.esente(it, regole, avvio) }
+        // Con il solo limite del dispositivo si mostra soltanto il tempo usato qui.
+        val soloQui = regole.limiteGiornaliero == null && regole.limiteDispositivo != null
         stato.value = Stato(
             collegato = archivio.collegato,
             haPin = archivio.haPin,
@@ -111,10 +140,13 @@ class MainActivity : ComponentActivity() {
             regole = regole,
             permessi = permessi(),
             usoOggi = uso.entries.filter { it.value >= 60 }.sortedByDescending { it.value }.take(8).map { Telefono.nome(this, it.key) to it.value },
-            usoTotale = Decisore.usoTotale(uso, regole, avvio),
+            usoTotale = if (soloQui) Decisore.usoDispositivo(uso, regole, avvio) else Decisore.usoTotale(uso, regole, avvio),
+            usoAltrove = if (soloQui) 0 else regole.usoAltri.filterKeys { !Decisore.esente(it, regole, avvio) }.values.sum(),
             rimanenti = Decisore.rimanenti(uso, regole, avvio),
             ultimoContatto = archivio.ultimoContatto,
             rimozioneConPin = archivio.rimozioneConPin,
+            pinDelGenitore = archivio.pinDelGenitore,
+            batteriaConsigliata = archivio.batteriaConsigliata && !Telefono.senzaRisparmioBatteria(this),
             server = archivio.server,
         )
     }
@@ -137,19 +169,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun apri(i: Intent) = try {
-        startActivity(i)
-    } catch (e: android.content.ActivityNotFoundException) {
-        startActivity(Intent(Settings.ACTION_SETTINGS))
+    /**
+     * Apre la prima schermata che il dispositivo ha: non tutte le marche e versioni accettano la
+     * pagina della singola app (Android 7 non la ha per i dati di utilizzo).
+     */
+    private fun apri(vararg schermate: Intent) {
+        for (i in schermate.toList() + Intent(Settings.ACTION_SETTINGS)) {
+            try {
+                startActivity(i)
+                return
+            } catch (e: android.content.ActivityNotFoundException) {
+                Log.i("EduWispFamily", "schermata assente: ${i.action}")
+            } catch (e: SecurityException) {
+                Log.i("EduWispFamily", "schermata non consentita: ${i.action}")
+            }
+        }
+    }
+
+    companion object {
+        fun riporta(ctx: Context) = ctx.startActivity(
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
     }
 
     private val azioni = Azioni(
-        collega = { server, codice ->
-            archivio.server = server
-            inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME) }) { c ->
-                archivio.token = c.token
-                inSottofondo({ archivio.api().regole() }) { archivio.regole = it }
-            }
+        collega = ::collega,
+        inquadra = {
+            qr.launch(
+                ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
+                    .setOrientationLocked(false).setPrompt(getString(R.string.qr_inquadra)),
+            )
         },
         nuovoPin = { pin ->
             attesa.value = true
@@ -165,6 +214,8 @@ class MainActivity : ComponentActivity() {
             when (p) {
                 Permesso.NOTIFICHE -> if (Build.VERSION.SDK_INT >= 33) {
                     permessiAndroid.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                } else if (Build.VERSION.SDK_INT < 26) {
+                    apri(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                 } else {
                     apri(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                 }
@@ -173,9 +224,8 @@ class MainActivity : ComponentActivity() {
                 } else {
                     permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
-                Permesso.POSIZIONE_SEMPRE -> permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-                Permesso.USO -> apri(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")))
-                Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni())
+                Permesso.POSIZIONE_SEMPRE -> if (Build.VERSION.SDK_INT >= 29) permessiAndroid.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+                Permesso.ACCESSIBILITA -> apri(Guardiano.apriImpostazioni(this))
                 Permesso.AMMINISTRATORE -> apri(
                     Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Telefono.amministratore(this))
@@ -184,6 +234,7 @@ class MainActivity : ComponentActivity() {
                 Permesso.BATTERIA -> apri(
                     @SuppressLint("BatteryLife")
                     Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                 )
             }
         },

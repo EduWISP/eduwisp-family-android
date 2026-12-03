@@ -6,7 +6,12 @@ import java.time.Instant
 import java.time.LocalTime
 
 /** Perché un'app è bloccata in questo momento. */
-enum class Motivo { PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO }
+enum class Motivo {
+    PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA;
+
+    /** È fermo tutto il dispositivo, non una sola app: solo allora c'è il pulsante di emergenza. */
+    val tutto get() = this == PAUSA || this == NOTTE || this == LIMITE_GIORNALIERO || this == LIMITE_DISPOSITIVO
+}
 
 /**
  * Decide se un'app si può usare adesso (ADR-0024). Funzione pura: nessuna chiamata ad Android.
@@ -43,15 +48,34 @@ object Decisore {
         return if (dalle <= fino) ora >= dalle && ora < fino else ora >= dalle || ora < fino
     }
 
-    /** Secondi usati oggi da tutte le app che contano per il limite giornaliero. */
-    fun usoTotale(uso: Map<String, Long>, regole: Regole, avvio: Set<String> = emptySet()): Long =
-        uso.filterKeys { !esente(it, regole, avvio) }.values.sum()
+    /** Uso di oggi su tutti i dispositivi personali: questo (aggiornato adesso) più gli altri. */
+    fun usoComplessivo(uso: Map<String, Long>, regole: Regole): Map<String, Long> =
+        (uso.keys + regole.usoAltri.keys).associateWith { (uso[it] ?: 0) + (regole.usoAltri[it] ?: 0) }
 
-    /** Secondi ancora disponibili oggi, o null se non c'è un limite giornaliero. */
-    fun rimanenti(uso: Map<String, Long>, regole: Regole, avvio: Set<String> = emptySet()): Long? {
-        val limite = regole.limiteGiornaliero ?: return null
-        return ((limite + regole.tempoExtraOggi) * 60L - usoTotale(uso, regole, avvio)).coerceAtLeast(0)
+    /** Secondi coperti dall'extra di quella app: non consumano il tempo delle altre. */
+    private fun coperti(pacchetto: String, secondi: Long, regole: Regole): Long =
+        regole.tempoExtraApp[pacchetto].orEmpty().sumOf { (secondi - it.da).coerceIn(0, it.minuti * 60L) }
+
+    /** Secondi usati oggi, su tutti i dispositivi, che contano per il limite giornaliero. */
+    fun usoTotale(uso: Map<String, Long>, regole: Regole, avvio: Set<String> = emptySet()): Long =
+        usoComplessivo(uso, regole).filterKeys { !esente(it, regole, avvio) }
+            .entries.sumOf { (p, s) -> s - coperti(p, s, regole) }
+
+    /** Come [usoTotale], ma solo su questo dispositivo (per il suo limite specifico). */
+    fun usoDispositivo(uso: Map<String, Long>, regole: Regole, avvio: Set<String> = emptySet()): Long {
+        val tutti = usoComplessivo(uso, regole)
+        return uso.filterKeys { !esente(it, regole, avvio) }
+            .entries.sumOf { (p, s) -> (s - coperti(p, tutti.getValue(p), regole)).coerceAtLeast(0) }
     }
+
+    private fun restano(limite: Int?, usati: Long, regole: Regole): Long? =
+        limite?.let { ((it + regole.tempoExtraOggi) * 60L - usati).coerceAtLeast(0) }
+
+    /** Secondi ancora disponibili oggi qui (il limite più stretto), o null se non c'è un limite. */
+    fun rimanenti(uso: Map<String, Long>, regole: Regole, avvio: Set<String> = emptySet()): Long? = listOfNotNull(
+        restano(regole.limiteGiornaliero, usoTotale(uso, regole, avvio), regole),
+        restano(regole.limiteDispositivo, usoDispositivo(uso, regole, avvio), regole),
+    ).minOrNull()
 
     fun valuta(
         pacchetto: String,
@@ -60,13 +84,22 @@ object Decisore {
         ora: LocalTime,
         adesso: Instant,
         avvio: Set<String> = emptySet(),
+        /** Senza icona sono finestre di sistema (condivisione, scelta dei file): mai nel blocco generale. */
+        conIcona: Boolean = true,
     ): Motivo? {
         if (esente(pacchetto, regole, avvio)) return null
         regole.pausaFino?.let { if (adesso.isBefore(it)) return Motivo.PAUSA }
         if (inNotte(regole, ora)) return Motivo.NOTTE
+        val usata = usoComplessivo(uso, regole)[pacchetto] ?: 0
+        val extra = regole.tempoExtraApp[pacchetto].orEmpty()
+        // L'extra per questa app vale anche a tempo finito o se è bloccata; notte e pausa restano.
+        if (extra.any { usata < it.fine }) return null
         if (pacchetto in regole.appBloccate) return Motivo.BLOCCATA
-        regole.limitiApp[pacchetto]?.let { if ((uso[pacchetto] ?: 0) >= it * 60L) return Motivo.LIMITE_APP }
-        if (rimanenti(uso, regole, avvio) == 0L) return Motivo.LIMITE_GIORNALIERO
+        if (conIcona && regole.appApprovate != null && pacchetto !in regole.appApprovate) return Motivo.NUOVA
+        if (regole.soloScelte && conIcona && pacchetto !in regole.appScelte && pacchetto !in regole.limitiApp) return Motivo.BLOCCATA
+        regole.limitiApp[pacchetto]?.let { if (usata >= (it + extra.sumOf(ExtraApp::minuti)) * 60L) return Motivo.LIMITE_APP }
+        if (restano(regole.limiteGiornaliero, usoTotale(uso, regole, avvio), regole) == 0L) return Motivo.LIMITE_GIORNALIERO
+        if (restano(regole.limiteDispositivo, usoDispositivo(uso, regole, avvio), regole) == 0L) return Motivo.LIMITE_DISPOSITIVO
         return null
     }
 }

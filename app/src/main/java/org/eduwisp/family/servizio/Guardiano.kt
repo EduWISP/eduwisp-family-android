@@ -3,9 +3,15 @@
 package org.eduwisp.family.servizio
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -13,8 +19,10 @@ import org.eduwisp.family.Archivio
 import org.eduwisp.family.R
 import org.eduwisp.family.Telefono
 import org.eduwisp.family.regole.Decisore
+import org.eduwisp.family.regole.Motivo
 import org.eduwisp.family.regole.Protezione
 import org.eduwisp.family.ui.BloccoActivity
+import org.eduwisp.family.ui.MainActivity
 import java.time.Instant
 import java.time.LocalTime
 
@@ -31,14 +39,29 @@ class Guardiano : AccessibilityService() {
     private lateinit var archivio: Archivio
     private val principale = Handler(Looper.getMainLooper())
     private var attuale: String? = null
+    private var ascolta = false
     private var avvio: Set<String> = emptySet()
+    private var impostazioni: Set<String> = Protezione.IMPOSTAZIONI
     private var ultimoControlloTesti = 0L
+    private var tastiere: Set<String> = emptySet()
+    private val schermo = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) =
+            if (intent.action == Intent.ACTION_SCREEN_OFF) Conteggio.passaA(context, null) else conta(inPrimoPiano())
+    }
+
+    private fun inPrimoPiano(): String? = rootInActiveWindow?.packageName?.toString()
+
+    /** Tastiere e barra di sistema stanno sopra l'app che si sta usando: non la interrompono. */
+    private fun conta(pacchetto: String?) {
+        if (pacchetto != null && pacchetto != "com.android.systemui" && pacchetto !in tastiere) Conteggio.passaA(this, pacchetto)
+    }
     private val nomi by lazy {
         Protezione.NOMI + getString(R.string.app_name) + packageManager.getApplicationLabel(applicationInfo).toString()
     }
 
     private val ricontrollo = object : Runnable {
         override fun run() {
+            if (getSystemService(PowerManager::class.java).isInteractive) conta(inPrimoPiano())
             attuale?.let(::controllaApp)
             principale.postDelayed(this, 30_000)
         }
@@ -47,12 +70,24 @@ class Guardiano : AccessibilityService() {
     override fun onServiceConnected() {
         archivio = Archivio(this)
         // Schermata iniziale e tastiere: non si bloccano mai.
-        avvio = Telefono.avvio(this) + Telefono.tastiere(this)
+        val delTelefono = Telefono.impostazioni(this)
+        impostazioni = Protezione.IMPOSTAZIONI + delTelefono
+        tastiere = Telefono.tastiere(this)
+        avvio = Telefono.avvio(this) + tastiere + delTelefono
+        val filtro = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) }
+        registerReceiver(schermo, filtro) // solo avvisi del sistema
+        ascolta = true
+        conta(inPrimoPiano())
         ServizioControllo.avvia(this)
+        // Durante la configurazione si torna subito all'app, senza cercarla con «Indietro».
+        if (archivio.collegato && !archivio.configurato) MainActivity.riporta(this)
         principale.postDelayed(ricontrollo, 30_000)
     }
 
     override fun onDestroy() {
+        if (ascolta) unregisterReceiver(schermo)
+        ascolta = false
+        Conteggio.passaA(this, null)
         principale.removeCallbacks(ricontrollo)
         super.onDestroy()
     }
@@ -62,15 +97,16 @@ class Guardiano : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!::archivio.isInitialized || !archivio.collegato) return
         val pacchetto = event.packageName?.toString() ?: return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) conta(pacchetto)
         if (pacchetto == packageName) return
 
-        if (pacchetto in Protezione.IMPOSTAZIONI) {
+        if (pacchetto in impostazioni) {
             val adesso = System.currentTimeMillis()
             // I cambi di contenuto arrivano a raffica: al massimo un controllo ogni 300 ms.
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && adesso - ultimoControlloTesti < 300) return
             ultimoControlloTesti = adesso
             if (archivio.protetta && !archivio.sbloccato() &&
-                Protezione.daProteggere(pacchetto, testi(rootInActiveWindow), nomi)
+                Protezione.daProteggere(pacchetto, testi(rootInActiveWindow), nomi, impostazioni)
             ) {
                 Log.i(TAG, "schermata protetta: $pacchetto")
                 // La schermata del PIN copre le impostazioni; senza PIN si torna alla Home.
@@ -94,11 +130,14 @@ class Guardiano : AccessibilityService() {
             LocalTime.now(),
             Instant.now(),
             avvio,
+            conIcona = packageManager.getLaunchIntentForPackage(pacchetto) != null,
         ) ?: return
         Log.i(TAG, "bloccata $pacchetto: $motivo")
+        // L'avviso al genitore parte subito, senza aspettare il prossimo invio.
+        if (motivo == Motivo.NUOVA) ServizioControllo.avvia(this, subito = true)
         // La schermata di blocco copre l'app e spiega il perché; il suo tasto porta alla Home.
         attuale = null
-        startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto)))
+        startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto), pacchetto))
     }
 
     private fun testi(radice: AccessibilityNodeInfo?, max: Int = 400): List<String> {
@@ -117,7 +156,14 @@ class Guardiano : AccessibilityService() {
     companion object {
         private const val TAG = "EduWispGuardiano"
 
-        fun apriImpostazioni(): Intent = Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        /** Con l'indicazione della voce da evidenziare, per i dispositivi che la seguono. */
+        fun apriImpostazioni(ctx: Context): Intent {
+            val voce = ComponentName(ctx, Guardiano::class.java).flattenToString()
+            val chiave = ":settings:fragment_args_key"
+            return Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(chiave, voce)
+                .putExtra(":settings:show_fragment_args", Bundle().apply { putString(chiave, voce) })
+        }
     }
 }

@@ -7,12 +7,12 @@ import org.eduwisp.family.api.FamilyApi
 import org.eduwisp.family.api.Posizione
 import org.eduwisp.family.api.UsoApp
 import org.eduwisp.family.regole.Decisore
-import org.eduwisp.family.regole.Evento
+import org.eduwisp.family.regole.CollegaQr
+import org.eduwisp.family.regole.Contatore
 import org.eduwisp.family.regole.Motivo
 import org.eduwisp.family.regole.Pin
 import org.eduwisp.family.regole.Protezione
 import org.eduwisp.family.regole.Regole
-import org.eduwisp.family.regole.Uso
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,18 +93,59 @@ class RegoleTest {
     }
 
     @Test
-    fun tempoInPrimoPiano() {
-        val e = listOf(
-            Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 1_000),
-            Evento("b", Evento.Tipo.IN_PRIMO_PIANO, 61_000), // a: 60 s
-            Evento("b", Evento.Tipo.IN_SECONDO_PIANO, 181_000), // b: 120 s
-            Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 200_000),
-            Evento("a", Evento.Tipo.SCHERMO_SPENTO, 230_000), // a: +30 s
-            Evento("c", Evento.Tipo.IN_PRIMO_PIANO, 290_000), // c fino alla fine: 10 s
-        )
-        assertEquals(mapOf("a" to 90L, "b" to 120L, "c" to 10L), Uso.secondi(e, 0, 300_000))
-        // Un'app aperta prima di mezzanotte conta da mezzanotte.
-        assertEquals(mapOf("a" to 50L), Uso.secondi(listOf(Evento("a", Evento.Tipo.IN_PRIMO_PIANO, 0)), 10_000, 60_000))
+    fun soloLeAppScelte() {
+        val r = Regole(soloScelte = true, appScelte = setOf("libro"), limitiApp = mapOf("video" to 30))
+        assertEquals(r, Regole.da(org.json.JSONObject(r.json().toString())))
+        assertNull(decidi("libro", r, emptyMap()))
+        assertNull(decidi("video", r, emptyMap()))
+        assertEquals(Motivo.LIMITE_APP, decidi("video", r, mapOf("video" to 1800L)))
+        assertEquals(Motivo.BLOCCATA, decidi("app.nuova", r, emptyMap()))
+        // Sblocco a tempo, finestre di sistema, telefono e questa app restano usabili.
+        assertNull(decidi("app.nuova", r.copy(tempoExtraApp = mapOf("app.nuova" to listOf(org.eduwisp.family.regole.ExtraApp(0, 15)))), emptyMap()))
+        assertNull(Decisore.valuta("sistema.condividi", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, conIcona = false))
+        assertNull(Decisore.valuta("com.android.contacts", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, setOf("com.android.contacts")))
+        assertNull(decidi("org.eduwisp.family", r, emptyMap()))
+    }
+
+    @Test
+    fun appNuoveDaApprovare() {
+        val r = Regole(appApprovate = setOf("libro", "com.google.x"))
+        assertEquals(r, Regole.da(org.json.JSONObject(r.json().toString())))
+        assertNull(decidi("libro", r, emptyMap()))
+        assertEquals(Motivo.NUOVA, decidi("gioco", r, emptyMap()))
+        assertNull(decidi("gioco", Regole(), emptyMap())) // approvazione spenta o elenco non ancora inviato
+        assertNull(decidi("org.eduwisp.family", r, emptyMap()))
+        assertNull(Decisore.valuta("sistema", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, conIcona = false))
+        assertNull(Decisore.valuta("com.android.contacts", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, setOf("com.android.contacts")))
+    }
+
+    @Test
+    fun tempoContatoDalServizio() {
+        val oggi = java.time.LocalDate.of(2026, 12, 2)
+        val c = Contatore(oggi, mapOf("a" to 5_000L))
+        c.passaA("a", 1_000, oggi, 50_000_000)
+        c.passaA("a", 31_000, oggi, 50_030_000) // controllo periodico
+        c.passaA("b", 61_000, oggi, 50_060_000) // a: 5 + 60 s
+        c.passaA(null, 181_000, oggi, 50_180_000) // schermo spento, b: 120 s
+        c.passaA("a", 900_000, oggi, 50_900_000)
+        c.passaA(null, 930_000, oggi, 50_930_000) // a: +30 s
+        assertEquals(mapOf("a" to 95L, "b" to 120L), c.secondi())
+        // A cavallo della mezzanotte conta solo la parte di oggi.
+        c.passaA("a", 1_000_000, oggi, 86_390_000)
+        c.passaA(null, 1_030_000, oggi.plusDays(1), 20_000)
+        assertEquals(mapOf("a" to 20L), c.secondi())
+    }
+
+    @Test
+    fun qrDelGenitore() {
+        val ok = "eduwisp:collega?server=https%3A%2F%2Fdemo.eduwisp.org&codice=ABCDEFGH23"
+        assertEquals("https://demo.eduwisp.org" to "ABCDEFGH23", CollegaQr.leggi(ok))
+        val locale = ok.replace("https%3A%2F%2Fdemo.eduwisp.org", "http%3A%2F%2F127.0.0.1%3A8000")
+        assertNull(CollegaQr.leggi(locale))
+        assertEquals("http://127.0.0.1:8000", CollegaQr.leggi(locale, debug = true)?.first)
+        for (q in listOf(null, "", "https://example.org", "eduwisp:collega?", ok.dropLast(1), ok.replace("https", "http"), "eduwisp:collega?server=%zz&codice=ABCDEFGH23")) {
+            assertNull(CollegaQr.leggi(q))
+        }
     }
 
     @Test
@@ -178,5 +219,80 @@ class RegoleTest {
         assertEquals(Esito.Errore(403, "Codice non valido o scaduto."), api.collega("X", "m", "v"))
         val offline = FamilyApi("https://demo.example", { null }) { _, _, _, _ -> throw IOException("rete assente") }
         assertTrue(offline.regole() is Esito.Rete)
+    }
+
+    @Test
+    fun impostazioniDiUnaMarcaSconosciuta() {
+        val testi = listOf(Protezione.NOMI.first(), "Disinstalla")
+        assertFalse(Protezione.daProteggere("com.marca.impostazioni", testi))
+        assertTrue(Protezione.daProteggere("com.marca.impostazioni", testi, impostazioni = setOf("com.marca.impostazioni")))
+    }
+
+    @Test
+    fun telefonoMaiBloccato() {
+        // Pausa, blocco esplicito e tempo finito insieme: l'app per chiamare resta libera.
+        val r = Regole(limiteGiornaliero = 0, pausaFino = java.time.Instant.MAX, appBloccate = setOf("com.android.contacts"), notteDalle = java.time.LocalTime.MIN, notteFino = java.time.LocalTime.MAX)
+        assertNull(Decisore.valuta("com.android.contacts", r, emptyMap(), java.time.LocalTime.NOON, java.time.Instant.EPOCH, setOf("com.android.contacts")))
+    }
+
+    @Test
+    fun pinSuAndroid7() {
+        val sale = ByteArray(16) { it.toByte() }
+        val sistema = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(javax.crypto.spec.PBEKeySpec("482915".toCharArray(), sale, 1000, 256)).encoded
+        org.junit.Assert.assertArrayEquals(sistema, Pin.derivaConHmac("482915", sale, 1000))
+    }
+
+    private fun decidi(p: String, r: Regole, uso: Map<String, Long>) =
+        Decisore.valuta(p, r, uso, java.time.LocalTime.of(16, 0), java.time.Instant.EPOCH)
+
+    @Test
+    fun tempoUnicoTraDispositivi() {
+        val r = Regole(limiteGiornaliero = 60, usoAltri = mapOf("video" to 3000L))
+        assertEquals(600L, Decisore.rimanenti(emptyMap(), r))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("gioco", r, mapOf("gioco" to 600L)))
+        // Il limite specifico conta solo l'uso su questo dispositivo.
+        val d = Regole(limiteDispositivo = 10, usoAltri = mapOf("gioco" to 3000L))
+        assertNull(decidi("gioco", d, mapOf("gioco" to 599L)))
+        assertEquals(Motivo.LIMITE_DISPOSITIVO, decidi("gioco", d, mapOf("gioco" to 600L)))
+    }
+
+    @Test
+    fun extraSoloPerUnaApp() {
+        val extra = mapOf("video" to listOf(org.eduwisp.family.regole.ExtraApp(1800, 15), org.eduwisp.family.regole.ExtraApp(2700, 10)))
+        val r = Regole(limiteGiornaliero = 60, tempoExtraApp = extra)
+        val uso = mapOf("video" to 2400L, "gioco" to 1800L)
+        assertNull(decidi("video", r, uso))
+        // I minuti extra di «video» non regalano né tolgono tempo alle altre app.
+        assertEquals(3600L, Decisore.usoTotale(uso, r))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("gioco", r, uso))
+        assertEquals(Motivo.LIMITE_GIORNALIERO, decidi("video", r, uso + ("video" to 3300L)))
+        // Si somma al limite dell'app, apre a tempo un'app bloccata e non supera la pausa.
+        val l = Regole(limitiApp = mapOf("video" to 30), tempoExtraApp = extra)
+        assertNull(decidi("video", l, mapOf("video" to 3299L)))
+        assertEquals(Motivo.LIMITE_APP, decidi("video", l, mapOf("video" to 3300L)))
+        assertNull(decidi("video", l.copy(appBloccate = setOf("video")), uso))
+        assertEquals(Motivo.BLOCCATA, decidi("video", l.copy(appBloccate = setOf("video")), mapOf("video" to 3300L)))
+        assertEquals(Motivo.PAUSA, decidi("video", l.copy(pausaFino = java.time.Instant.MAX), uso))
+    }
+
+    @Test
+    fun extraDiIeriNonVale() {
+        val ieri = java.time.LocalDate.of(2026, 12, 1)
+        val r = Regole(
+            giorno = ieri, tempoExtraOggi = 30, limiteDispositivo = 45, usoAltri = mapOf("video" to 60L),
+            tempoExtraApp = mapOf("video" to listOf(org.eduwisp.family.regole.ExtraApp(0, 15))),
+        )
+        assertEquals(r, Regole.da(org.json.JSONObject(r.json().toString())))
+        assertEquals(r, r.per(ieri))
+        assertEquals(Regole(giorno = ieri, limiteDispositivo = 45), r.per(ieri.plusDays(1)))
+    }
+
+    @Test
+    fun `il pulsante di emergenza c e solo quando e fermo tutto il dispositivo`() {
+        assertEquals(
+            setOf(Motivo.PAUSA, Motivo.NOTTE, Motivo.LIMITE_GIORNALIERO, Motivo.LIMITE_DISPOSITIVO),
+            Motivo.values().filter { it.tutto }.toSet(),
+        )
     }
 }
