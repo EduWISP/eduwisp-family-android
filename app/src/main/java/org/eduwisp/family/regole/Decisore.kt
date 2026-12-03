@@ -6,7 +6,12 @@ import java.time.Instant
 import java.time.LocalTime
 
 /** Perché un'app è bloccata in questo momento. */
-enum class Motivo { PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA }
+enum class Motivo {
+    PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA;
+
+    /** È fermo tutto il dispositivo, non una sola app: solo allora si ricordano le emergenze. */
+    val tutto get() = this == PAUSA || this == NOTTE || this == LIMITE_GIORNALIERO || this == LIMITE_DISPOSITIVO
+}
 
 /**
  * Decide se un'app si può usare adesso (ADR-0024). Funzione pura: nessuna chiamata ad Android.
