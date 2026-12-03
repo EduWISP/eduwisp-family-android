@@ -15,7 +15,7 @@ App Android da installare sul **telefono personale del figlio**, se la famiglia 
 | Protezione dalla disinstallazione | amministratore del dispositivo; le schermate di rimozione chiedono il **PIN del genitore**; avviso al genitore se una protezione si spegne o il telefono smette di comunicare |
 | Dai 18 anni | posizione solo con il consenso del ragazzo, app rimovibile liberamente |
 
-**Mai nascosta:** notifica sempre visibile con chi vede la posizione, icona nel launcher, regole e «cosa vedono e cosa no» leggibili dal figlio. Nel manifest è dichiarata come app di controllo parentale (`isMonitoringTool` = `child_monitoring`, norme di Google Play): Play Protect lo segnala a chi usa il telefono. Telefonare, anche ai numeri di emergenza, è sempre possibile.
+**Mai nascosta:** notifica sempre visibile con chi vede la posizione, icona nel launcher, regole e «cosa vedono e cosa no» leggibili dal figlio. Nel manifest è dichiarata come app di controllo parentale (`isMonitoringTool` = `child_monitoring`, norme di Google Play): Play Protect lo segnala a chi usa il telefono. I numeri di emergenza si devono sempre poter chiamare: nessuna regola li blocca mai.
 
 > 🧪 **Stato: prototipo v0.** Provata sull'emulatore Android 15 con un server locale e dati fittizi.
 

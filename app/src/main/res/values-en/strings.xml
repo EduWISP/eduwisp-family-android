@@ -88,7 +88,7 @@
     <string name="regola_bloccate">Not available: %1$s</string>
     <string name="regola_limite_app">%1$s: %2$s a day</string>
     <string name="nessuna_regola">No rules for now.</string>
-    <string name="sempre_possibile">You can always make calls, including emergency numbers.</string>
+    <string name="sempre_possibile">Emergency numbers (112, 113, 115, 118) must always be reachable: this app never blocks them.</string>
     <string name="chi_vede">Who sees this phone</string>
     <string name="vedono_con_posizione">%1$s</string>
     <string name="vedono_senza_posizione">%1$s, but without the location</string>

@@ -93,7 +93,7 @@
     <string name="regola_bloccate">Non disponibili: %1$s</string>
     <string name="regola_limite_app">%1$s: %2$s al giorno</string>
     <string name="nessuna_regola">Nessuna regola per ora.</string>
-    <string name="sempre_possibile">Puoi sempre telefonare, anche ai numeri di emergenza.</string>
+    <string name="sempre_possibile">I numeri di emergenza (112, 113, 115, 118) si devono sempre poter chiamare: questa app non li blocca mai.</string>
     <string name="chi_vede">Chi vede questo telefono</string>
     <string name="vedono_con_posizione">%1$s</string>
     <string name="vedono_senza_posizione">%1$s, ma senza la posizione</string>

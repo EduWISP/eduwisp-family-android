@@ -449,7 +449,7 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                     Riga(Icons.Default.DateRange, stringResource(R.string.regola_limite_app, Telefono.nome(ctx, p), durata(m * 60L)))
                 }
                 if (nessuna) Text(stringResource(R.string.nessuna_regola))
-                Riga(Icons.Default.Phone, stringResource(R.string.sempre_possibile), verde)
+                if (Telefono.telefona(ctx)) Riga(Icons.Default.Phone, stringResource(R.string.sempre_possibile), verde)
             }
         }
         item {

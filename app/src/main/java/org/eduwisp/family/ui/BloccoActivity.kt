@@ -152,7 +152,7 @@ class BloccoActivity : ComponentActivity() {
             }
             Button(onClick = ::casa, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.torna_home)) }
             Emergenza()
-            Text(stringResource(R.string.sempre_possibile), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            if (Telefono.telefona(this@BloccoActivity)) Text(stringResource(R.string.sempre_possibile), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
     }
 
