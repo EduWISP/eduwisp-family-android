@@ -154,4 +154,14 @@
     <string name="mostra">Show</string>
     <string name="nascondi">Hide</string>
     <string name="vedono_luoghi">✓ Whether you are at a saved place: %1$s</string>
+
+    <!-- Chiamate (ADR-0029) -->
+    <string name="sempre_possibile">Emergency numbers (112, 113, 115, 118) can always be called: this app never blocks them.</string>
+    <string name="chiamate">Calls</string>
+    <string name="puoi_chiamare">You can call these people:</string>
+    <string name="perm_chiamate">Calls</string>
+    <string name="perm_chiamate_perche">Your family chose who you can call. The app does not record calls.</string>
+    <string name="perm_chiamate_come">Tap “Turn on”, choose this app and confirm.</string>
+    <string name="blocco_chiamata_titolo">Number not allowed</string>
+    <string name="blocco_chiamata">Your family chose who you can call. If you need another number, ask them.</string>
 </resources>

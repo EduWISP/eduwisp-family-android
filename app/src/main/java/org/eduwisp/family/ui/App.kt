@@ -2,6 +2,10 @@
 // Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 package org.eduwisp.family.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,6 +110,7 @@ fun richiesti(r: Regole): List<Permesso> = buildList {
         add(Permesso.POSIZIONE_SEMPRE)
     }
     if (r.protetta) add(Permesso.AMMINISTRATORE)
+    if (r.bloccaChiamate) add(Permesso.CHIAMATE)
 }
 
 /** Minuti per difetto; [perEccesso] per il tempo che resta (mai «59» quando non si è usato nulla). */
@@ -268,6 +273,7 @@ private fun info(p: Permesso) = when (p) {
     Permesso.ACCESSIBILITA -> InfoPermesso(Icons.Default.Face, R.string.perm_accessibilita, R.string.perm_accessibilita_perche, R.string.perm_accessibilita_come)
     Permesso.AMMINISTRATORE -> InfoPermesso(Icons.Default.Lock, R.string.perm_admin, R.string.perm_admin_perche, R.string.perm_admin_come)
     Permesso.BATTERIA -> InfoPermesso(Icons.Default.Settings, R.string.perm_batteria, R.string.perm_batteria_perche, R.string.perm_batteria_come)
+    Permesso.CHIAMATE -> InfoPermesso(Icons.Default.Phone, R.string.perm_chiamate, R.string.perm_chiamate_perche, R.string.perm_chiamate_come)
 }
 
 /** Un permesso alla volta, con il perché e cosa toccare; si va avanti da soli quando è attivo. */
@@ -451,6 +457,10 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                 if (nessuna) Text(stringResource(R.string.nessuna_regola))
             }
         }
+        // Solo se il genitore blocca le chiamate e il telefono può farlo davvero.
+        if (r.bloccaChiamate && Telefono.statoChiamate(ctx) != Telefono.CHIAMATE_NON_SUPPORTATE) {
+            item { Scheda(stringResource(R.string.chiamate)) { PuoiChiamare(r) } }
+        }
         item {
             Scheda(stringResource(R.string.chi_vede)) {
                 Riga(
@@ -605,3 +615,20 @@ fun Piede() = Text(
     style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.outline,
 )
+
+/** Chi si può sempre chiamare: il tocco apre la tastiera con il numero, non chiama da solo. */
+@Composable
+fun PuoiChiamare(r: Regole) {
+    val ctx = LocalContext.current
+    Text(stringResource(R.string.puoi_chiamare))
+    for (c in r.numeriConsentiti) {
+        OutlinedButton(onClick = {
+            try {
+                ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.numero, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: ActivityNotFoundException) {
+                Log.i("EduWispFamily", "nessuna tastiera")
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text(c.nome) }
+    }
+    Text(stringResource(R.string.sempre_possibile), style = MaterialTheme.typography.bodySmall)
+}

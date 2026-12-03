@@ -7,7 +7,10 @@ import java.time.LocalTime
 
 /** Perché un'app è bloccata in questo momento. */
 enum class Motivo {
-    PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA;
+    PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA,
+
+    /** Chiamata non consentita: la decide [Chiamate], non il [Decisore]. */
+    CHIAMATA;
 
     /** È fermo tutto il dispositivo, non una sola app: solo allora c'è il pulsante di emergenza. */
     val tutto get() = this == PAUSA || this == NOTTE || this == LIMITE_GIORNALIERO || this == LIMITE_DISPOSITIVO

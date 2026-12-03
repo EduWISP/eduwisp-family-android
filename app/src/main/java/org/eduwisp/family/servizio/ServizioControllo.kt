@@ -197,7 +197,7 @@ class ServizioControllo : Service(), LocationListener {
         // Durante la prima configurazione non si segnalano protezioni spente.
         val protezioni = if (archivio.configurato) Telefono.protezioni(this) else emptyMap()
         val app = Telefono.appInstallate(this)
-        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate })) {
+        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate }, Telefono.statoChiamate(this))) {
             is Esito.Ok -> {
                 appInviate = app
                 archivio.regole = r.valore

@@ -160,4 +160,14 @@
     <string name="mostra">Mostra</string>
     <string name="nascondi">Nascondi</string>
     <string name="vedono_luoghi">✓ Se sei in un luogo salvato: %1$s</string>
+
+    <!-- Chiamate (ADR-0029) -->
+    <string name="sempre_possibile">I numeri di emergenza (112, 113, 115, 118) si possono sempre chiamare: questa app non li blocca mai.</string>
+    <string name="chiamate">Chiamate</string>
+    <string name="puoi_chiamare">Puoi chiamare queste persone:</string>
+    <string name="perm_chiamate">Chiamate</string>
+    <string name="perm_chiamate_perche">La tua famiglia ha scelto chi puoi chiamare. L\'app non registra le telefonate.</string>
+    <string name="perm_chiamate_come">Tocca «Attiva», scegli «Figlio» o «EduWISP Controllo familiare» e conferma.</string>
+    <string name="blocco_chiamata_titolo">Numero non permesso</string>
+    <string name="blocco_chiamata">La tua famiglia ha scelto chi puoi chiamare. Se ti serve un altro numero, chiedi a loro.</string>
 </resources>

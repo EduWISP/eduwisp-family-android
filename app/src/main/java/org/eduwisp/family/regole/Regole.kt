@@ -53,6 +53,9 @@ data class Regole(
     val dalVivo: Int = 0,
     /** Nomi dei luoghi salvati dai familiari, per trasparenza. */
     val luoghi: List<String> = emptyList(),
+    /** Chiamate in uscita solo verso emergenze e [numeriConsentiti]. */
+    val bloccaChiamate: Boolean = false,
+    val numeriConsentiti: List<Contatto> = emptyList(),
 ) {
     /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
     val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
@@ -85,6 +88,8 @@ data class Regole(
         .put("pausa_fino", pausaFino?.toString() ?: JSONObject.NULL)
         .put("posizione", posizione)
         .put("luoghi", JSONArray(luoghi))
+        .put("blocca_chiamate", bloccaChiamate)
+        .put("numeri_consentiti", JSONArray(numeriConsentiti.map { JSONObject().put("nome", it.nome).put("numero", it.numero) }))
         .put("maggiorenne", maggiorenne)
         .put("consenso_posizione", consensoPosizione ?: JSONObject.NULL)
         .put("rimozione_consentita", rimozioneConsentita)
@@ -124,6 +129,10 @@ data class Regole(
             pin = j.testo("pin"),
             dalVivo = j.optInt("dal_vivo"),
             luoghi = j.optJSONArray("luoghi").stringhe(),
+            bloccaChiamate = j.optBoolean("blocca_chiamate"),
+            numeriConsentiti = j.optJSONArray("numeri_consentiti")?.let { a ->
+                (0 until a.length()).map { i -> a.getJSONObject(i).let { Contatto(it.getString("nome"), it.getString("numero")) } }
+            }.orEmpty(),
         )
 
         private fun JSONArray?.stringhe(): List<String> =
