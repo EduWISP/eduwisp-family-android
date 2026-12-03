@@ -124,6 +124,17 @@
                 android:resource="@xml/guardiano" />
         </service>
 
+        <!-- Solo da Android 10 e solo se scelta: decide se una chiamata in uscita parte (ADR-0029). -->
+        <service
+            android:name=".servizio.FiltroChiamate"
+            android:exported="true"
+            android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE"
+            tools:targetApi="29">
+            <intent-filter>
+                <action android:name="android.telecom.CallRedirectionService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".servizio.Amministratore"
             android:exported="true"

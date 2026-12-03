@@ -5,6 +5,7 @@ package org.eduwisp.family
 import android.Manifest
 import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
+import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -75,6 +76,20 @@ object Telefono {
         ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .map { it.activityInfo.packageName }.toSet() +
             setOfNotNull(ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage) + emergenza(ctx)
+
+    /** Da Android 10 un'app può decidere quali chiamate partono, se chi usa il telefono la sceglie. */
+    fun statoChiamate(ctx: Context): String {
+        if (Build.VERSION.SDK_INT < 29 || !telefona(ctx)) return CHIAMATE_NON_SUPPORTATE
+        val ruoli = ctx.getSystemService(RoleManager::class.java)
+        return when {
+            ruoli == null || !ruoli.isRoleAvailable(RoleManager.ROLE_CALL_REDIRECTION) -> CHIAMATE_NON_SUPPORTATE
+            ruoli.isRoleHeld(RoleManager.ROLE_CALL_REDIRECTION) -> "ready"
+            else -> CHIAMATE_DA_ATTIVARE
+        }
+    }
+
+    const val CHIAMATE_NON_SUPPORTATE = "unsupported"
+    const val CHIAMATE_DA_ATTIVARE = "missing"
 
     const val TASTIERA_EMERGENZA = "com.android.phone.EmergencyDialer.DIAL"
 

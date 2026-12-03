@@ -102,10 +102,12 @@ class FamilyApi(
         protezioni: Map<String, Boolean>,
         versione: String,
         app: List<Pair<String, String>>? = null,
+        chiamate: String = "",
     ): Esito<Regole> {
         val corpo = JSONObject()
             .put("versione", versione)
             .put("protezioni", JSONObject(protezioni))
+            .put("chiamate", chiamate)
             .put(
                 "uso",
                 JSONArray(uso.map { JSONObject().put("pacchetto", it.pacchetto).put("nome", it.nome).put("secondi", it.secondi) }),
