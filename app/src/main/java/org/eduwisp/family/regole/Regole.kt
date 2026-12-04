@@ -51,6 +51,8 @@ data class Regole(
     val pin: String? = null,
     /** Secondi di posizione in tempo reale chiesti da un familiare; non si salvano. */
     val dalVivo: Int = 0,
+    /** Versione che il genitore ha autorizzato a installare (ADR-0034); vuota = niente. */
+    val aggiornamentoAutorizzato: String = "",
     /** Nomi dei luoghi salvati dai familiari, per trasparenza. */
     val luoghi: List<String> = emptyList(),
     /** Chiamate in uscita solo verso emergenze e [numeriConsentiti]. */
@@ -128,6 +130,7 @@ data class Regole(
             rimozioneConsentita = j.optBoolean("rimozione_consentita"),
             pin = j.testo("pin"),
             dalVivo = j.optInt("dal_vivo"),
+            aggiornamentoAutorizzato = j.optString("aggiornamento_autorizzato"),
             luoghi = j.optJSONArray("luoghi").stringhe(),
             bloccaChiamate = j.optBoolean("blocca_chiamate"),
             numeriConsentiti = j.optJSONArray("numeri_consentiti")?.let { a ->

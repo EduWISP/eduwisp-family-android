@@ -45,6 +45,7 @@ class ServizioControllo : Service(), LocationListener {
     private var ultimoInvio = 0L
     private var inAscolto = false
     private var appInviate: List<Pair<String, String>>? = null
+    private var aggiornamento: Aggiornamenti.Trovato? = null
 
     private val ciclo = object : Runnable {
         override fun run() {
@@ -76,6 +77,25 @@ class ServizioControllo : Service(), LocationListener {
         }
     }
 
+    /** Ogni poche ore controlla se c'è un aggiornamento firmato; se c'è, lo tiene pronto e avvisa (via stato). */
+    private val controlloAggiornamenti = object : Runnable {
+        override fun run() {
+            if (archivio.collegato) {
+                try {
+                    Aggiornamenti.controlla(this@ServizioControllo)?.let {
+                        if (aggiornamento?.codice != it.codice) {
+                            aggiornamento = it
+                            invia()
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.i(TAG, "controllo aggiornamenti: ${e.message}")
+                }
+            }
+            lavoro.postDelayed(this, CONTROLLO_AGG_MS)
+        }
+    }
+
     private fun aggiornaDalVivo(secondi: Int) {
         val prima = dalVivo
         vivoFino = if (secondi > 0 && archivio.regole.posizione) SystemClock.elapsedRealtime() + secondi * 1000L else if (prima) 1 else vivoFino
@@ -94,6 +114,7 @@ class ServizioControllo : Service(), LocationListener {
         ascoltaPosizione()
         lavoro.post(ciclo)
         lavoro.postDelayed(sonda, SONDA_MS)
+        lavoro.postDelayed(controlloAggiornamenti, 30_000L)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -197,10 +218,13 @@ class ServizioControllo : Service(), LocationListener {
         // Durante la prima configurazione non si segnalano protezioni spente.
         val protezioni = if (archivio.configurato) Telefono.protezioni(this) else emptyMap()
         val app = Telefono.appInstallate(this)
-        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate }, Telefono.statoChiamate(this))) {
+        val agg = aggiornamento?.let { it.versione to it.sicurezza }
+        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate }, Telefono.statoChiamate(this), agg)) {
             is Esito.Ok -> {
                 appInviate = app
                 archivio.regole = r.valore
+                // Il genitore ha autorizzato proprio la versione pronta e verificata: la si installa.
+                aggiornamento?.let { if (r.valore.aggiornamentoAutorizzato == it.versione) Aggiornamenti.installa(this, it.file) }
                 aggiornaAscolto()
                 aggiornaDalVivo(r.valore.dalVivo)
                 val pausa = System.currentTimeMillis() - archivio.ultimoContatto
@@ -221,6 +245,7 @@ class ServizioControllo : Service(), LocationListener {
     companion object {
         private const val TAG = "EduWispFamily"
         const val INTERVALLO_MS = 2 * 60_000L
+        private const val CONTROLLO_AGG_MS = 6 * 60 * 60_000L
         private const val SONDA_MS = 20_000L
         private const val SONDA_SPENTO_MS = 60_000L
         private const val VIVO_MS = 10_000L

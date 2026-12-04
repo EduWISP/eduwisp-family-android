@@ -103,6 +103,7 @@ class FamilyApi(
         versione: String,
         app: List<Pair<String, String>>? = null,
         chiamate: String = "",
+        aggiornamento: Pair<String, Boolean>? = null,
     ): Esito<Regole> {
         val corpo = JSONObject()
             .put("versione", versione)
@@ -114,6 +115,8 @@ class FamilyApi(
             )
         // Solo quando cambia: il server tiene l'ultimo elenco.
         app?.let { l -> corpo.put("app", JSONArray(l.map { JSONObject().put("pacchetto", it.first).put("nome", it.second) })) }
+        // Aggiornamento scaricato e verificato dall'app (ADR-0034): il server avvisa il genitore.
+        aggiornamento?.let { corpo.put("aggiornamento", JSONObject().put("disponibile", it.first).put("sicurezza", it.second)) }
         posizione?.let {
             corpo.put(
                 "posizione",
