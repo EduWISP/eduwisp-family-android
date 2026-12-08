@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Aggiornamenti automatici firmati da GitHub (ADR-0034). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Solo per inquadrare il QR del genitore, e solo se lo si sceglie: niente foto. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -124,6 +126,17 @@
                 android:resource="@xml/guardiano" />
         </service>
 
+        <!-- Solo da Android 10 e solo se scelta: decide se una chiamata in uscita parte (ADR-0029). -->
+        <service
+            android:name=".servizio.FiltroChiamate"
+            android:exported="true"
+            android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE"
+            tools:targetApi="29">
+            <intent-filter>
+                <action android:name="android.telecom.CallRedirectionService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".servizio.Amministratore"
             android:exported="true"
@@ -145,5 +158,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Esito dell'installazione degli aggiornamenti (ADR-0034). -->
+        <receiver
+            android:name=".servizio.AggiornamentoReceiver"
+            android:exported="false" />
     </application>
 </manifest>

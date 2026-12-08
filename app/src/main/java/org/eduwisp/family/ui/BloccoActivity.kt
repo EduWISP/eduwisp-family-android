@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -111,12 +114,13 @@ class BloccoActivity : ComponentActivity() {
             Motivo.NOTTE -> Triple(Icons.Default.Star, stringResource(R.string.blocco_notte_titolo), stringResource(R.string.blocco_notte, r.notteFino?.toString() ?: ""))
             Motivo.BLOCCATA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_app_titolo), stringResource(R.string.blocco_app, app))
             Motivo.NUOVA -> Triple(Icons.Default.Lock, stringResource(R.string.blocco_nuova_titolo), stringResource(R.string.blocco_nuova, app))
+            Motivo.CHIAMATA -> Triple(Icons.Default.Phone, stringResource(R.string.blocco_chiamata_titolo), stringResource(R.string.blocco_chiamata))
             Motivo.LIMITE_APP -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_app, app))
             Motivo.LIMITE_GIORNALIERO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite))
             Motivo.LIMITE_DISPOSITIVO -> Triple(Icons.Default.DateRange, stringResource(R.string.blocco_limite_titolo), stringResource(R.string.blocco_limite_dispositivo))
         }
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -150,8 +154,9 @@ class BloccoActivity : ComponentActivity() {
                     }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.chiedi_tempo_extra)) }
                 }
             }
+            if (motivo == Motivo.CHIAMATA) PuoiChiamare(r)
             Button(onClick = ::casa, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.torna_home)) }
-            if (motivo.tutto) Emergenza()
+            if (motivo.tutto || motivo == Motivo.CHIAMATA) Emergenza()
         }
     }
 

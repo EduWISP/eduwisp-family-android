@@ -5,6 +5,7 @@ package org.eduwisp.family.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
+import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -51,7 +52,7 @@ data class Stato(
     val server: String,
 )
 
-enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, ACCESSIBILITA, AMMINISTRATORE, BATTERIA }
+enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, ACCESSIBILITA, AMMINISTRATORE, BATTERIA, CHIAMATE }
 
 class MainActivity : ComponentActivity() {
     private val archivio by lazy { Archivio(this) }
@@ -60,6 +61,11 @@ class MainActivity : ComponentActivity() {
     private val lavoro = Executors.newSingleThreadExecutor()
 
     private val permessiAndroid = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { ricalcola() }
+
+    private val ruolo = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        ServizioControllo.avvia(this, subito = true)
+        ricalcola()
+    }
 
     private val qr = registerForActivityResult(ScanContract()) { r ->
         val testo = r.contents ?: return@registerForActivityResult // annullato
@@ -125,6 +131,8 @@ class MainActivity : ComponentActivity() {
         Permesso.ACCESSIBILITA to Telefono.accessibilitaAttiva(this),
         Permesso.AMMINISTRATORE to Telefono.adminAttivo(this),
         Permesso.BATTERIA to Telefono.senzaRisparmioBatteria(this),
+        // Dove non si può bloccare non c'è niente da attivare: il genitore lo legge nella sua app.
+        Permesso.CHIAMATE to (Telefono.statoChiamate(this) != Telefono.CHIAMATE_DA_ATTIVARE),
     )
 
     private fun ricalcola() {
@@ -231,6 +239,9 @@ class MainActivity : ComponentActivity() {
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Telefono.amministratore(this))
                         .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_spiegazione)),
                 )
+                Permesso.CHIAMATE -> if (Build.VERSION.SDK_INT >= 29) {
+                    ruolo.launch(getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION))
+                }
                 Permesso.BATTERIA -> apri(
                     @SuppressLint("BatteryLife")
                     Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),

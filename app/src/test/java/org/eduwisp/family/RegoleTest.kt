@@ -6,6 +6,8 @@ import org.eduwisp.family.api.Esito
 import org.eduwisp.family.api.FamilyApi
 import org.eduwisp.family.api.Posizione
 import org.eduwisp.family.api.UsoApp
+import org.eduwisp.family.regole.Chiamate
+import org.eduwisp.family.regole.Contatto
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.regole.CollegaQr
 import org.eduwisp.family.regole.Contatore
@@ -294,5 +296,42 @@ class RegoleTest {
             setOf(Motivo.PAUSA, Motivo.NOTTE, Motivo.LIMITE_GIORNALIERO, Motivo.LIMITE_DISPOSITIVO),
             Motivo.values().filter { it.tutto }.toSet(),
         )
+    }
+
+    @Test
+    fun chiamateEmergenzeERubrica() {
+        val r = Regole(bloccaChiamate = true, numeriConsentiti = listOf(Contatto("Mamma", "+393330000001"), Contatto("Nonni", "0835000002")))
+        assertEquals(r, Regole.da(JSONObject(r.json().toString())))
+        // Le emergenze passano sempre, anche con la rubrica vuota o con il numero nascosto.
+        for (n in listOf("112", "113", "115", "118", "114", "19696", "1522", "+39112", "#31#112")) {
+            assertTrue(n, Chiamate.puoPartire(n, r))
+            assertTrue(n, Chiamate.puoPartire(n, Regole(bloccaChiamate = true)))
+        }
+        assertTrue(Chiamate.puoPartire("110", r, emergenzaDelTelefono = true))
+        for (n in listOf("3330000001", "+39 333 000 0001", "0039 333-0000001", "*31#3330000001", "0835 000002")) {
+            assertTrue(n, Chiamate.puoPartire(n, r))
+        }
+        for (n in listOf("3339999999", "+443330000001", "33300000011", "112333", "1123330000009", "3339999999#", "333*9999999", "118,3339999999")) {
+            assertFalse(n, Chiamate.puoPartire(n, r))
+        }
+        assertTrue(Chiamate.puoPartire("*123#", r)) // codice dell'operatore
+        assertTrue(Chiamate.puoPartire("3339999999", Regole())) // blocco spento
+    }
+
+    @Test
+    fun preavvisoPrimaDelBlocco() {
+        val mezzogiorno = LocalTime.NOON
+        val r = Regole(limitiApp = mapOf("video" to 30), limiteGiornaliero = 120)
+        // 28 minuti di video: mancano 2 minuti al limite dell'app.
+        assertEquals(120L to Motivo.LIMITE_APP, Decisore.primaDelBlocco("video", r, mapOf("video" to 28 * 60L), mezzogiorno))
+        // Il tempo di oggi finisce prima di quello dell'app.
+        val uso = mapOf("video" to 10 * 60L, "gioco" to 109 * 60L)
+        assertEquals(60L to Motivo.LIMITE_GIORNALIERO, Decisore.primaDelBlocco("video", r, uso, mezzogiorno))
+        // La notte che inizia tra 90 secondi.
+        val notte = Regole(notteDalle = LocalTime.of(12, 1, 30), notteFino = LocalTime.of(7, 0))
+        assertEquals(90L to Motivo.NOTTE, Decisore.primaDelBlocco("libro", notte, emptyMap(), mezzogiorno))
+        // Nessun limite, o app essenziale: niente preavviso.
+        assertNull(Decisore.primaDelBlocco("libro", Regole(), emptyMap(), mezzogiorno))
+        assertNull(Decisore.primaDelBlocco("com.android.dialer", r, mapOf("com.android.dialer" to 99_999L), mezzogiorno))
     }
 }

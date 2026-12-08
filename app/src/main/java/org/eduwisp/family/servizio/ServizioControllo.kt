@@ -45,6 +45,7 @@ class ServizioControllo : Service(), LocationListener {
     private var ultimoInvio = 0L
     private var inAscolto = false
     private var appInviate: List<Pair<String, String>>? = null
+    private var aggiornamento: Aggiornamenti.Trovato? = null
 
     private val ciclo = object : Runnable {
         override fun run() {
@@ -76,6 +77,25 @@ class ServizioControllo : Service(), LocationListener {
         }
     }
 
+    /** Ogni poche ore controlla se c'è un aggiornamento firmato; se c'è, lo tiene pronto e avvisa (via stato). */
+    private val controlloAggiornamenti = object : Runnable {
+        override fun run() {
+            if (archivio.collegato) {
+                try {
+                    Aggiornamenti.controlla(this@ServizioControllo)?.let {
+                        if (aggiornamento?.codice != it.codice) {
+                            aggiornamento = it
+                            invia()
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.i(TAG, "controllo aggiornamenti: ${e.message}")
+                }
+            }
+            lavoro.postDelayed(this, CONTROLLO_AGG_MS)
+        }
+    }
+
     private fun aggiornaDalVivo(secondi: Int) {
         val prima = dalVivo
         vivoFino = if (secondi > 0 && archivio.regole.posizione) SystemClock.elapsedRealtime() + secondi * 1000L else if (prima) 1 else vivoFino
@@ -94,6 +114,7 @@ class ServizioControllo : Service(), LocationListener {
         ascoltaPosizione()
         lavoro.post(ciclo)
         lavoro.postDelayed(sonda, SONDA_MS)
+        lavoro.postDelayed(controlloAggiornamenti, 30_000L)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -197,10 +218,13 @@ class ServizioControllo : Service(), LocationListener {
         // Durante la prima configurazione non si segnalano protezioni spente.
         val protezioni = if (archivio.configurato) Telefono.protezioni(this) else emptyMap()
         val app = Telefono.appInstallate(this)
-        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate })) {
+        val agg = aggiornamento?.let { it.versione to it.sicurezza }
+        when (val r = archivio.api().stato(posizione, uso, protezioni, BuildConfig.VERSION_NAME, app.takeIf { it != appInviate }, Telefono.statoChiamate(this), agg)) {
             is Esito.Ok -> {
                 appInviate = app
                 archivio.regole = r.valore
+                // Il genitore ha autorizzato proprio la versione pronta e verificata: la si installa.
+                aggiornamento?.let { if (r.valore.aggiornamentoAutorizzato == it.versione) Aggiornamenti.installa(this, it.file) }
                 aggiornaAscolto()
                 aggiornaDalVivo(r.valore.dalVivo)
                 val pausa = System.currentTimeMillis() - archivio.ultimoContatto
@@ -221,12 +245,15 @@ class ServizioControllo : Service(), LocationListener {
     companion object {
         private const val TAG = "EduWispFamily"
         const val INTERVALLO_MS = 2 * 60_000L
+        private const val CONTROLLO_AGG_MS = 6 * 60 * 60_000L
         private const val SONDA_MS = 20_000L
         private const val SONDA_SPENTO_MS = 60_000L
         private const val VIVO_MS = 10_000L
         private const val SILENZIO_MS = 20 * 60_000L
         const val NOTIFICA = 1
         const val CANALE = "controllo"
+        const val CANALE_PREAVVISO = "preavviso"
+        const val NOTIFICA_PREAVVISO = 2
         const val AZIONE_ORA = "org.eduwisp.family.AGGIORNA"
         const val AGGIORNATE = "org.eduwisp.family.REGOLE_AGGIORNATE"
 
@@ -249,7 +276,44 @@ class ServizioControllo : Service(), LocationListener {
             val c = NotificationChannel(CANALE, ctx.getString(R.string.canale_controllo), NotificationManager.IMPORTANCE_LOW)
             c.description = ctx.getString(R.string.canale_controllo_descrizione)
             c.setShowBadge(false)
-            ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(c)
+            // Importanza alta: il preavviso compare sopra l'app in uso, non solo nella tendina.
+            val p = NotificationChannel(CANALE_PREAVVISO, ctx.getString(R.string.canale_preavviso), NotificationManager.IMPORTANCE_HIGH)
+            p.description = ctx.getString(R.string.canale_preavviso_descrizione)
+            ctx.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(c, p))
+        }
+
+        /** Notifica a comparsa: tra poco l'app (o il dispositivo) si ferma. */
+        fun preavviso(ctx: Context, testo: String) {
+            canale(ctx)
+            val apri = PendingIntent.getActivity(
+                ctx,
+                1,
+                Intent(ctx, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            @Suppress("DEPRECATION")
+            val base = if (Build.VERSION.SDK_INT >= 26) {
+                Notification.Builder(ctx, CANALE_PREAVVISO)
+            } else {
+                Notification.Builder(ctx).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
+            }
+            // La notifica sparisce da sola alla scadenza solo da Android 8 (sul 7 resta finché non la si tocca).
+            if (Build.VERSION.SDK_INT >= 26) base.setTimeoutAfter(Guardiano.PREAVVISO_S * 1000)
+            val n = base
+                .setSmallIcon(R.drawable.ic_notifica)
+                .setContentTitle(ctx.getString(R.string.preavviso_titolo))
+                .setContentText(testo)
+                .setStyle(Notification.BigTextStyle().bigText(testo + "\n" + ctx.getString(R.string.preavviso_consiglio)))
+                .setContentIntent(apri)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .build()
+            try {
+                ctx.getSystemService(NotificationManager::class.java).notify(NOTIFICA_PREAVVISO, n)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "preavviso: ${e.message}") // notifiche non permesse
+            }
         }
 
         /** Mai nascosta: chi vede la posizione e se è condivisa. */

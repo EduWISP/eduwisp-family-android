@@ -2,12 +2,16 @@
 // Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 package org.eduwisp.family.regole
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 
 /** Perché un'app è bloccata in questo momento. */
 enum class Motivo {
-    PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA;
+    PAUSA, NOTTE, BLOCCATA, LIMITE_APP, LIMITE_GIORNALIERO, LIMITE_DISPOSITIVO, NUOVA,
+
+    /** Chiamata non consentita: la decide [Chiamate], non il [Decisore]. */
+    CHIAMATA;
 
     /** È fermo tutto il dispositivo, non una sola app: solo allora c'è il pulsante di emergenza. */
     val tutto get() = this == PAUSA || this == NOTTE || this == LIMITE_GIORNALIERO || this == LIMITE_DISPOSITIVO
@@ -76,6 +80,38 @@ object Decisore {
         restano(regole.limiteGiornaliero, usoTotale(uso, regole, avvio), regole),
         restano(regole.limiteDispositivo, usoDispositivo(uso, regole, avvio), regole),
     ).minOrNull()
+
+    /**
+     * Fra quanti secondi [pacchetto], che adesso si può usare, verrà fermato (tempo dell'app, tempo
+     * di oggi o inizio della notte) e perché; null se nessun limite lo ferma. Serve al preavviso.
+     */
+    fun primaDelBlocco(
+        pacchetto: String,
+        regole: Regole,
+        uso: Map<String, Long>,
+        ora: LocalTime,
+        avvio: Set<String> = emptySet(),
+    ): Pair<Long, Motivo>? {
+        if (esente(pacchetto, regole, avvio)) return null
+        val candidati = mutableListOf<Pair<Long, Motivo>>()
+        val usata = usoComplessivo(uso, regole)[pacchetto] ?: 0
+        val extra = regole.tempoExtraApp[pacchetto].orEmpty()
+        val extraInCorso = extra.filter { usata < it.fine }
+        if (extraInCorso.isNotEmpty()) {
+            // Con il tempo extra dell'app contano solo la sua fine e la notte.
+            candidati += extraInCorso.maxOf { it.fine } - usata to Motivo.LIMITE_APP
+        } else {
+            regole.limitiApp[pacchetto]?.let { candidati += (it + extra.sumOf(ExtraApp::minuti)) * 60L - usata to Motivo.LIMITE_APP }
+            restano(regole.limiteGiornaliero, usoTotale(uso, regole, avvio), regole)?.let { candidati += it to Motivo.LIMITE_GIORNALIERO }
+            restano(regole.limiteDispositivo, usoDispositivo(uso, regole, avvio), regole)?.let { candidati += it to Motivo.LIMITE_DISPOSITIVO }
+        }
+        val dalle = regole.notteDalle
+        if (dalle != null && regole.notteFino != null && !inNotte(regole, ora)) {
+            val s = Duration.between(ora, dalle).seconds
+            candidati += (if (s < 0) s + 86_400 else s) to Motivo.NOTTE
+        }
+        return candidati.filter { it.first > 0 }.minByOrNull { it.first }
+    }
 
     fun valuta(
         pacchetto: String,
