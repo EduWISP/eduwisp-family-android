@@ -317,4 +317,21 @@ class RegoleTest {
         assertTrue(Chiamate.puoPartire("*123#", r)) // codice dell'operatore
         assertTrue(Chiamate.puoPartire("3339999999", Regole())) // blocco spento
     }
+
+    @Test
+    fun preavvisoPrimaDelBlocco() {
+        val mezzogiorno = LocalTime.NOON
+        val r = Regole(limitiApp = mapOf("video" to 30), limiteGiornaliero = 120)
+        // 28 minuti di video: mancano 2 minuti al limite dell'app.
+        assertEquals(120L to Motivo.LIMITE_APP, Decisore.primaDelBlocco("video", r, mapOf("video" to 28 * 60L), mezzogiorno))
+        // Il tempo di oggi finisce prima di quello dell'app.
+        val uso = mapOf("video" to 10 * 60L, "gioco" to 109 * 60L)
+        assertEquals(60L to Motivo.LIMITE_GIORNALIERO, Decisore.primaDelBlocco("video", r, uso, mezzogiorno))
+        // La notte che inizia tra 90 secondi.
+        val notte = Regole(notteDalle = LocalTime.of(12, 1, 30), notteFino = LocalTime.of(7, 0))
+        assertEquals(90L to Motivo.NOTTE, Decisore.primaDelBlocco("libro", notte, emptyMap(), mezzogiorno))
+        // Nessun limite, o app essenziale: niente preavviso.
+        assertNull(Decisore.primaDelBlocco("libro", Regole(), emptyMap(), mezzogiorno))
+        assertNull(Decisore.primaDelBlocco("com.android.dialer", r, mapOf("com.android.dialer" to 99_999L), mezzogiorno))
+    }
 }

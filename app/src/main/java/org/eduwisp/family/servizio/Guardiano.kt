@@ -55,6 +55,9 @@ class Guardiano : AccessibilityService() {
     private fun conta(pacchetto: String?) {
         if (pacchetto != null && pacchetto != "com.android.systemui" && pacchetto !in tastiere) Conteggio.passaA(this, pacchetto)
     }
+    /** Pacchetto (o «tutto») → istante previsto del blocco già annunciato: un solo preavviso. */
+    private val preavvisati = mutableMapOf<String, Long>()
+    private val puntuale = Runnable { attuale?.let(::controllaApp) }
     private val nomi by lazy {
         Protezione.NOMI + getString(R.string.app_name) + packageManager.getApplicationLabel(applicationInfo).toString()
     }
@@ -89,6 +92,7 @@ class Guardiano : AccessibilityService() {
         ascolta = false
         Conteggio.passaA(this, null)
         principale.removeCallbacks(ricontrollo)
+        principale.removeCallbacks(puntuale)
         super.onDestroy()
     }
 
@@ -123,21 +127,54 @@ class Guardiano : AccessibilityService() {
     private fun controllaApp(pacchetto: String) {
         val regole = archivio.regole
         if (Decisore.esente(pacchetto, regole, avvio)) return
+        val uso = Telefono.usoOggi(this)
         val motivo = Decisore.valuta(
             pacchetto,
             regole,
-            Telefono.usoOggi(this),
+            uso,
             LocalTime.now(),
             Instant.now(),
             avvio,
             conIcona = packageManager.getLaunchIntentForPackage(pacchetto) != null,
-        ) ?: return
+        )
+        if (motivo == null) {
+            preavviso(pacchetto, Decisore.primaDelBlocco(pacchetto, regole, uso, LocalTime.now(), avvio))
+            return
+        }
         Log.i(TAG, "bloccata $pacchetto: $motivo")
         // L'avviso al genitore parte subito, senza aspettare il prossimo invio.
         if (motivo == Motivo.NUOVA) ServizioControllo.avvia(this, subito = true)
         // La schermata di blocco copre l'app e spiega il perché; il suo tasto porta alla Home.
         attuale = null
         startActivity(BloccoActivity.blocco(this, motivo, Telefono.nome(this, pacchetto), pacchetto))
+    }
+
+    /**
+     * Due minuti prima del blocco una notifica a comparsa avvisa il figlio, che può salvare o
+     * chiedere altro tempo. Vicino alla scadenza si ricontrolla nel momento giusto, non ogni 30 s.
+     */
+    private fun preavviso(pacchetto: String, prima: Pair<Long, Motivo>?) {
+        principale.removeCallbacks(puntuale)
+        val (secondi, motivo) = prima ?: return
+        if (secondi > PREAVVISO_S) {
+            // Il ricontrollo ogni 30 s arriverebbe in ritardo: si torna a guardare a 2 minuti esatti.
+            if (secondi <= PREAVVISO_S + 30) principale.postDelayed(puntuale, (secondi - PREAVVISO_S) * 1000)
+            return
+        }
+        // Il blocco arriva puntuale, non al prossimo ricontrollo.
+        principale.postDelayed(puntuale, secondi * 1000 + 500)
+        val chiave = if (motivo == Motivo.LIMITE_APP) pacchetto else motivo.name
+        val previsto = System.currentTimeMillis() / 1000 + secondi
+        // Stesso blocco già annunciato (entro un minuto): niente doppioni. Con tempo extra si riavvisa.
+        preavvisati[chiave]?.let { if (kotlin.math.abs(it - previsto) < 60) return }
+        preavvisati[chiave] = previsto
+        val minuti = ((secondi + 59) / 60).toInt()
+        val testo = when (motivo) {
+            Motivo.LIMITE_APP -> resources.getQuantityString(R.plurals.preavviso_app, minuti, minuti, Telefono.nome(this, pacchetto))
+            Motivo.NOTTE -> resources.getQuantityString(R.plurals.preavviso_notte, minuti, minuti)
+            else -> resources.getQuantityString(R.plurals.preavviso_oggi, minuti, minuti)
+        }
+        ServizioControllo.preavviso(this, testo)
     }
 
     private fun testi(radice: AccessibilityNodeInfo?, max: Int = 400): List<String> {
@@ -157,6 +194,9 @@ class Guardiano : AccessibilityService() {
         private const val TAG = "EduWispGuardiano"
 
         /** Con l'indicazione della voce da evidenziare, per i dispositivi che la seguono. */
+        /** Secondi di preavviso prima che un'app venga fermata. */
+        const val PREAVVISO_S = 120L
+
         fun apriImpostazioni(ctx: Context): Intent {
             val voce = ComponentName(ctx, Guardiano::class.java).flattenToString()
             val chiave = ":settings:fragment_args_key"

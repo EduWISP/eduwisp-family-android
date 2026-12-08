@@ -94,6 +94,8 @@ object Aggiornamenti {
         for (i in 0 until releases.length()) {
             val r = releases.getJSONObject(i)
             if (r.optBoolean("draft")) continue
+            // La release più recente è proprio questa versione: niente da scaricare.
+            if (r.optString("tag_name").removePrefix("v") == org.eduwisp.family.BuildConfig.VERSION_NAME) return null
             val assets = r.optJSONArray("assets") ?: continue
             var apkUrl: String? = null
             for (j in 0 until assets.length()) {
@@ -134,6 +136,9 @@ object Aggiornamenti {
             val pi = ctx.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setAppPackageName(ctx.packageName)
+            // Android 12+: se l'app si è già installata da sola una volta, l'aggiornamento è silenzioso;
+            // altrimenti Android chiede un tocco di conferma sul dispositivo (dopo il sì del genitore).
+            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             val id = pi.createSession(params)
             pi.openSession(id).use { s ->
                 s.openWrite("eduwisp", 0, file.length()).use { out ->

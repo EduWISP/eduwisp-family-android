@@ -164,4 +164,20 @@
     <string name="perm_chiamate_come">Tap “Turn on”, choose this app and confirm.</string>
     <string name="blocco_chiamata_titolo">Number not allowed</string>
     <string name="blocco_chiamata">Your family chose who you can call. If you need another number, ask them.</string>
+    <string name="canale_preavviso">Time running out</string>
+    <string name="canale_preavviso_descrizione">Warns you two minutes before an app or the device stops.</string>
+    <string name="preavviso_titolo">Time is almost up</string>
+    <string name="preavviso_consiglio">Save what you are doing. If you need more time, ask from the EduWISP app.</string>
+    <plurals name="preavviso_app">
+        <item quantity="one">%2$s closes in %1$d minute.</item>
+        <item quantity="other">%2$s closes in %1$d minutes.</item>
+    </plurals>
+    <plurals name="preavviso_oggi">
+        <item quantity="one">Today\'s time ends in %1$d minute.</item>
+        <item quantity="other">Today\'s time ends in %1$d minutes.</item>
+    </plurals>
+    <plurals name="preavviso_notte">
+        <item quantity="one">Night starts in %1$d minute and the device stops.</item>
+        <item quantity="other">Night starts in %1$d minutes and the device stops.</item>
+    </plurals>
 </resources>

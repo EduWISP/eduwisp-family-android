@@ -252,6 +252,8 @@ class ServizioControllo : Service(), LocationListener {
         private const val SILENZIO_MS = 20 * 60_000L
         const val NOTIFICA = 1
         const val CANALE = "controllo"
+        const val CANALE_PREAVVISO = "preavviso"
+        const val NOTIFICA_PREAVVISO = 2
         const val AZIONE_ORA = "org.eduwisp.family.AGGIORNA"
         const val AGGIORNATE = "org.eduwisp.family.REGOLE_AGGIORNATE"
 
@@ -274,7 +276,43 @@ class ServizioControllo : Service(), LocationListener {
             val c = NotificationChannel(CANALE, ctx.getString(R.string.canale_controllo), NotificationManager.IMPORTANCE_LOW)
             c.description = ctx.getString(R.string.canale_controllo_descrizione)
             c.setShowBadge(false)
-            ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(c)
+            // Importanza alta: il preavviso compare sopra l'app in uso, non solo nella tendina.
+            val p = NotificationChannel(CANALE_PREAVVISO, ctx.getString(R.string.canale_preavviso), NotificationManager.IMPORTANCE_HIGH)
+            p.description = ctx.getString(R.string.canale_preavviso_descrizione)
+            ctx.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(c, p))
+        }
+
+        /** Notifica a comparsa: tra poco l'app (o il dispositivo) si ferma. */
+        fun preavviso(ctx: Context, testo: String) {
+            canale(ctx)
+            val apri = PendingIntent.getActivity(
+                ctx,
+                1,
+                Intent(ctx, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            @Suppress("DEPRECATION")
+            val base = if (Build.VERSION.SDK_INT >= 26) {
+                Notification.Builder(ctx, CANALE_PREAVVISO)
+            } else {
+                Notification.Builder(ctx).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
+            }
+            val n = base
+                .setSmallIcon(R.drawable.ic_notifica)
+                .setContentTitle(ctx.getString(R.string.preavviso_titolo))
+                .setContentText(testo)
+                .setStyle(Notification.BigTextStyle().bigText(testo + "\n" + ctx.getString(R.string.preavviso_consiglio)))
+                .setContentIntent(apri)
+                .setAutoCancel(true)
+                .setTimeoutAfter(Guardiano.PREAVVISO_S * 1000)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .build()
+            try {
+                ctx.getSystemService(NotificationManager::class.java).notify(NOTIFICA_PREAVVISO, n)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "preavviso: ${e.message}") // notifiche non permesse
+            }
         }
 
         /** Mai nascosta: chi vede la posizione e se è condivisa. */

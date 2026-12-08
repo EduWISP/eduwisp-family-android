@@ -170,4 +170,20 @@
     <string name="perm_chiamate_come">Tocca «Attiva», scegli «Figlio» o «EduWISP Controllo familiare» e conferma.</string>
     <string name="blocco_chiamata_titolo">Numero non permesso</string>
     <string name="blocco_chiamata">La tua famiglia ha scelto chi puoi chiamare. Se ti serve un altro numero, chiedi a loro.</string>
+    <string name="canale_preavviso">Tempo che sta per finire</string>
+    <string name="canale_preavviso_descrizione">Ti avvisa due minuti prima che un\'app o il dispositivo si fermino.</string>
+    <string name="preavviso_titolo">Il tempo sta per finire</string>
+    <string name="preavviso_consiglio">Salva quello che stai facendo. Se ti serve altro tempo, chiedilo dall\'app EduWISP.</string>
+    <plurals name="preavviso_app">
+        <item quantity="one">Tra %1$d minuto %2$s si chiude.</item>
+        <item quantity="other">Tra %1$d minuti %2$s si chiude.</item>
+    </plurals>
+    <plurals name="preavviso_oggi">
+        <item quantity="one">Tra %1$d minuto finisce il tempo di oggi.</item>
+        <item quantity="other">Tra %1$d minuti finisce il tempo di oggi.</item>
+    </plurals>
+    <plurals name="preavviso_notte">
+        <item quantity="one">Tra %1$d minuto inizia la notte e il dispositivo si ferma.</item>
+        <item quantity="other">Tra %1$d minuti inizia la notte e il dispositivo si ferma.</item>
+    </plurals>
 </resources>
