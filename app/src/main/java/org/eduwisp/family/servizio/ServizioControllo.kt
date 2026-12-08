@@ -297,6 +297,8 @@ class ServizioControllo : Service(), LocationListener {
             } else {
                 Notification.Builder(ctx).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
             }
+            // La notifica sparisce da sola alla scadenza solo da Android 8 (sul 7 resta finché non la si tocca).
+            if (Build.VERSION.SDK_INT >= 26) base.setTimeoutAfter(Guardiano.PREAVVISO_S * 1000)
             val n = base
                 .setSmallIcon(R.drawable.ic_notifica)
                 .setContentTitle(ctx.getString(R.string.preavviso_titolo))
@@ -304,7 +306,6 @@ class ServizioControllo : Service(), LocationListener {
                 .setStyle(Notification.BigTextStyle().bigText(testo + "\n" + ctx.getString(R.string.preavviso_consiglio)))
                 .setContentIntent(apri)
                 .setAutoCancel(true)
-                .setTimeoutAfter(Guardiano.PREAVVISO_S * 1000)
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build()
