@@ -14,8 +14,8 @@ android {
         applicationId = "org.eduwisp.family"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.2.4"
+        versionCode = 9
+        versionName = "0.2.5"
     }
 
     androidResources {
