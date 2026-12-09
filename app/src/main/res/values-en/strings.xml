@@ -180,4 +180,5 @@
         <item quantity="one">Night starts in %1$d minute and the device stops.</item>
         <item quantity="other">Night starts in %1$d minutes and the device stops.</item>
     </plurals>
+    <string name="collega_fallito">Pairing failed: %1$s. Server used: %2$s. If the parent sees a different server under the code, type it below in «Advanced options».</string>
 </resources>
