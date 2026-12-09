@@ -239,10 +239,13 @@ class RegoleTest {
 
     @Test
     fun pinSuAndroid7() {
-        val sale = ByteArray(16) { it.toByte() }
-        val sistema = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(javax.crypto.spec.PBEKeySpec("482915".toCharArray(), sale, 1000, 256)).encoded
-        org.junit.Assert.assertArrayEquals(sistema, Pin.derivaConHmac("482915", sale, 1000))
+        // Il calcolo veloce per Android 7 deve dare lo stesso risultato del sistema, anche con i giri veri.
+        val fabbrica = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        for ((pin, giri) in listOf("482915" to 1, "482915" to 2, "482915" to 1000, "482915738261" to 4096, "482915" to Pin.GIRI)) {
+            val sale = ByteArray(16) { (it * 7 + giri).toByte() }
+            val sistema = fabbrica.generateSecret(javax.crypto.spec.PBEKeySpec(pin.toCharArray(), sale, giri, 256)).encoded
+            org.junit.Assert.assertArrayEquals("$pin/$giri", sistema, Pin.derivaConHmac(pin, sale, giri))
+        }
     }
 
     private fun decidi(p: String, r: Regole, uso: Map<String, Long>) =
