@@ -1,7 +1,7 @@
 # Solo componenti con licenza libera (ADR-0009): niente Google Play Services né Firebase.
 [versions]
 agp = "8.13.2"
-kotlin = "2.2.21"
+kotlin = "2.4.21"
 junit = "4.13.2"
 json = "20260814"
 composeBom = "2025.10.01"
