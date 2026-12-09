@@ -22,10 +22,10 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
       # Kotlin: CodeQL deve vedere la compilazione.
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: java-kotlin
           build-mode: manual
           queries: security-extended
       - run: ./gradlew --console=plain --no-build-cache assembleDebug
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
