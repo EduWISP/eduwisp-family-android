@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.text.format.DateUtils
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,6 +184,9 @@ private fun Collega(serverIniziale: String, attesa: Boolean, azioni: Azioni, mod
     var server by rememberSaveable { mutableStateOf(serverIniziale) }
     var codice by rememberSaveable { mutableStateOf("") }
     var avanzate by rememberSaveable { mutableStateOf(false) }
+    val errore = ErroreCollega.testo
+    // Dopo un errore si vede subito il server usato, per correggerlo.
+    LaunchedEffect(errore) { if (errore != null) avanzate = true }
     val sicuro = CollegaQr.serverSicuro(server, BuildConfig.DEBUG)
     LazyColumn(modo, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item { Spacer(Modifier.height(8.dp)) }
@@ -210,6 +214,9 @@ private fun Collega(serverIniziale: String, attesa: Boolean, azioni: Azioni, mod
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (errore != null) {
+            item { Text(errore, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge) }
         }
         item {
             BottoneGrande(
@@ -631,4 +638,9 @@ fun PuoiChiamare(r: Regole) {
         }, modifier = Modifier.fillMaxWidth()) { Text(c.nome) }
     }
     Text(stringResource(R.string.sempre_possibile), style = MaterialTheme.typography.bodySmall)
+}
+
+/** Ultimo errore del collegamento, mostrato sulla schermata finché non si riprova. */
+object ErroreCollega {
+    var testo by mutableStateOf<String?>(null)
 }

@@ -81,7 +81,10 @@ class MainActivity : ComponentActivity() {
 
     private fun collega(server: String, codice: String) {
         archivio.server = server
-        inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME, Telefono.tablet(this)) }) { c ->
+        ErroreCollega.testo = null
+        // L'errore resta scritto sulla schermata, con il server usato: un toast si perde (ADR-0035).
+        val errore = { motivo: String -> ErroreCollega.testo = getString(R.string.collega_fallito, motivo, server.removePrefix("https://")) }
+        inSottofondo({ archivio.api().collega(codice, Build.MODEL, BuildConfig.VERSION_NAME, Telefono.tablet(this)) }, errore) { c ->
             archivio.token = c.token
             inSottofondo({ archivio.api().regole() }) { archivio.regole = it }
         }
@@ -161,7 +164,7 @@ class MainActivity : ComponentActivity() {
 
     private fun avviso(testo: String) = Toast.makeText(this, testo, Toast.LENGTH_LONG).show()
 
-    private fun <T> inSottofondo(chiamata: () -> Esito<T>, ok: (T) -> Unit) {
+    private fun <T> inSottofondo(chiamata: () -> Esito<T>, errore: (String) -> Unit = ::avviso, ok: (T) -> Unit) {
         attesa.value = true
         lavoro.execute {
             val r = chiamata()
@@ -169,8 +172,8 @@ class MainActivity : ComponentActivity() {
                 attesa.value = false
                 when (r) {
                     is Esito.Ok -> ok(r.valore)
-                    is Esito.Errore -> avviso(r.messaggio)
-                    is Esito.Rete -> avviso(getString(R.string.errore_rete))
+                    is Esito.Errore -> errore(r.messaggio)
+                    is Esito.Rete -> errore(getString(R.string.errore_rete))
                 }
                 ricalcola()
             }

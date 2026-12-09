@@ -186,4 +186,5 @@
         <item quantity="one">Tra %1$d minuto inizia la notte e il dispositivo si ferma.</item>
         <item quantity="other">Tra %1$d minuti inizia la notte e il dispositivo si ferma.</item>
     </plurals>
+    <string name="collega_fallito">Collegamento non riuscito: %1$s. Server usato: %2$s. Se il genitore vede un server diverso sotto il codice, scrivilo qui sotto in «Opzioni avanzate».</string>
 </resources>

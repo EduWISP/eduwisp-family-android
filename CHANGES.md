@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- 0.2.4 — Se il collegamento con il codice non riesce, il motivo resta scritto sulla schermata insieme al server usato, e si aprono le «Opzioni avanzate» per correggerlo (prima c'era solo un avviso di pochi secondi). / *0.2.4 — Pairing errors stay on screen with the server used.*
 - 0.2.3 — L'aggiornamento automatico funziona davvero: l'elenco delle versioni si chiede a GitHub in JSON (prima rispondeva «415» e nessun aggiornamento veniva mai trovato). Su Android 7 il PIN del genitore si verifica in circa 3 secondi invece di 10 (stesso calcolo, scritto in modo più efficiente). / *0.2.3 — Self-update actually finds new versions (GitHub returned 415); parent PIN about 3× faster on Android 7.*
 - 0.2.2 — Il preavviso di 2 minuti funziona anche su Android 7: la 0.2.1 lì faceva chiudere il servizio (la scadenza automatica della notifica esiste solo da Android 8). / *0.2.2 — 2-minute warning no longer crashes on Android 7.*
 - 0.2.1 — Preavviso di 2 minuti con una notifica a comparsa prima che un'app a tempo si chiuda, che finisca il tempo di oggi o che inizi la notte; il blocco arriva puntuale alla scadenza. Aggiornamento automatico: non riscarica la versione già installata e, da Android 12, si installa senza tocchi dopo il primo aggiornamento. / *0.2.1 — 2-minute pop-up warning before an app or the device stops; quieter self-update.*
