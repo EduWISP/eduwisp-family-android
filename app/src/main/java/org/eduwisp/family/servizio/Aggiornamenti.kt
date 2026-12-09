@@ -31,15 +31,22 @@ object Aggiornamenti {
     /** Aggiornamento trovato, scaricato e con la firma verificata. */
     data class Trovato(val versione: String, val codice: Long, val sicurezza: Boolean, val file: File)
 
-    private fun scarica(url: String, limite: Long): ByteArray? {
+    // L'elenco delle release va chiesto in JSON: con application/octet-stream GitHub risponde 415.
+    private const val ACCETTA_JSON = "application/vnd.github+json"
+    private const val ACCETTA_FILE = "application/octet-stream"
+
+    private fun scarica(url: String, limite: Long, accetta: String = ACCETTA_FILE): ByteArray? {
         val c = URL(url).openConnection() as HttpURLConnection
         return try {
             c.connectTimeout = 20_000
             c.readTimeout = 60_000
             c.instanceFollowRedirects = true
             c.setRequestProperty("User-Agent", "EduWISP-Figlio-Android/${BuildConfig.VERSION_NAME}")
-            c.setRequestProperty("Accept", "application/octet-stream")
-            if (c.responseCode != 200) return null
+            c.setRequestProperty("Accept", accetta)
+            if (c.responseCode != 200) {
+                Log.i(TAG, "aggiornamenti: $url risposta ${c.responseCode}")
+                return null
+            }
             c.inputStream.use { it.readBytesLimit(limite) }
         } catch (e: Exception) {
             Log.i(TAG, "aggiornamenti: $url ${e.message}")
@@ -89,7 +96,7 @@ object Aggiornamenti {
 
     /** Cerca su GitHub una versione con codice più alto, la scarica e verifica la firma. null = niente di nuovo. */
     fun controlla(ctx: Context): Trovato? {
-        val elenco = scarica(API, 1 shl 20)?.toString(Charsets.UTF_8) ?: return null
+        val elenco = scarica(API, 1 shl 20, ACCETTA_JSON)?.toString(Charsets.UTF_8) ?: return null
         val releases = JSONArray(elenco)
         for (i in 0 until releases.length()) {
             val r = releases.getJSONObject(i)
