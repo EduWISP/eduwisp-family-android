@@ -30,6 +30,19 @@
             <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin>
         </pin-set>
     </domain-config>
+    <!--
+      File delle release su GitHub (aggiornamento automatico, ADR-0034): il server dei file usa
+      Let's Encrypt, che Android 7.0 non conosce. Si aggiungono le stesse radici ISRG, senza
+      fissare chiavi: la firma dell'APK viene comunque verificata con la chiave del progetto.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
+        </trust-anchors>
+    </domain-config>
     <!-- Solo nella build di debug: server locale dell'emulatore in chiaro. -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
