@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- 1.0.0-beta.1 — Prima beta della piattaforma EduWISP. / *1.0.0-beta.1 — First platform beta.*
+
 - 0.2.5 — Su Android 7.0 l'aggiornamento automatico non riusciva a scaricare il file da GitHub (certificato Let's Encrypt non riconosciuto): aggiunte le radici ISRG anche per i file delle release. / *0.2.5 — Self-update downloads work on Android 7.0.*
 - 0.2.4 — Se il collegamento con il codice non riesce, il motivo resta scritto sulla schermata insieme al server usato, e si aprono le «Opzioni avanzate» per correggerlo (prima c'era solo un avviso di pochi secondi). / *0.2.4 — Pairing errors stay on screen with the server used.*
 - 0.2.3 — L'aggiornamento automatico funziona davvero: l'elenco delle versioni si chiede a GitHub in JSON (prima rispondeva «415» e nessun aggiornamento veniva mai trovato). Su Android 7 il PIN del genitore si verifica in circa 3 secondi invece di 10 (stesso calcolo, scritto in modo più efficiente). / *0.2.3 — Self-update actually finds new versions (GitHub returned 415); parent PIN about 3× faster on Android 7.*
