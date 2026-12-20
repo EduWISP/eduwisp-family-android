@@ -223,6 +223,8 @@ class ServizioControllo : Service(), LocationListener {
             is Esito.Ok -> {
                 appInviate = app
                 archivio.regole = r.valore
+                // Da device owner: restrizioni e permessi seguono le regole (ADR-0039).
+                Proprietario.applica(this, archivio)
                 // Il genitore ha autorizzato proprio la versione pronta e verificata: la si installa.
                 aggiornamento?.let { if (r.valore.aggiornamentoAutorizzato == it.versione) Aggiornamenti.installa(this, it.file) }
                 aggiornaAscolto()

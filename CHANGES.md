@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- **Device owner** (ADR-0039), come Family Link: se l'app è installata così (QR su un telefono appena ripristinato, oppure `adb shell dpm set-device-owner org.eduwisp.family/.servizio.Amministratore`), per un figlio minorenne e protetto blocca la configurazione di **VPN** e **DNS privato** (il DNS torna automatico), impedisce la disinstallazione e si concede da sé **posizione** (anche in sottofondo) e **notifiche**, senza finestre di sistema. Dai 18 anni, o con la rimozione consentita dal familiare, tutto torna libero e i permessi li decide il ragazzo. Alla disinstallazione consentita l'app lascia il ruolo. Il QR di provisioning può portare anche il collegamento (`eduwisp_collega`): il telefono si collega da solo alla prima apertura. Senza device owner non cambia nulla. Provato sull'emulatore (Android 15). / *Device owner mode (ADR-0039): VPN and private DNS locked, uninstall blocked, location and notifications self-granted for minors; everything released at 18 or with the parent's consent.*
 - 1.0.0-beta.1 — Prima beta della piattaforma EduWISP. / *1.0.0-beta.1 — First platform beta.*
 
 - 0.2.5 — Su Android 7.0 l'aggiornamento automatico non riusciva a scaricare il file da GitHub (certificato Let's Encrypt non riconosciuto): aggiunte le radici ISRG anche per i file delle release. / *0.2.5 — Self-update downloads work on Android 7.0.*
