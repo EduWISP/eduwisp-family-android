@@ -35,6 +35,11 @@ class Archivio(context: Context) {
 
     val collegato: Boolean get() = token != null
 
+    /** Collegamento arrivato con il QR del provisioning (ADR-0039), da fare alla prima apertura. */
+    var collegaInAttesa: String?
+        get() = prefs.getString("collega_in_attesa", null)
+        set(v) = prefs.edit().apply { if (v == null) remove("collega_in_attesa") else putString("collega_in_attesa", v) }.apply()
+
     var regole: Regole
         get() = prefs.getString("regole", null)?.let {
             try {

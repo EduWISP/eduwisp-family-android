@@ -30,6 +30,7 @@ import org.eduwisp.family.api.Esito
 import org.eduwisp.family.regole.CollegaQr
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.servizio.Guardiano
+import org.eduwisp.family.servizio.Proprietario
 import org.eduwisp.family.servizio.ServizioControllo
 import java.util.concurrent.Executors
 
@@ -118,6 +119,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Telefono appena preparato con il QR del genitore: ci si collega da soli (ADR-0039).
+        archivio.collegaInAttesa?.let { testo ->
+            archivio.collegaInAttesa = null
+            if (!archivio.collegato) CollegaQr.leggi(testo, BuildConfig.DEBUG)?.let { collega(it.first, it.second) }
+        }
         ricalcola()
         if (archivio.collegato && archivio.configurato) ServizioControllo.avvia(this)
     }
@@ -282,6 +288,8 @@ class MainActivity : ComponentActivity() {
             ricalcola()
         },
         disinstalla = {
+            // Da device owner: prima si lascia il ruolo, poi si toglie l'amministratore (ADR-0039).
+            Proprietario.lascia(this)
             if (Telefono.adminAttivo(this)) {
                 getSystemService(DevicePolicyManager::class.java).removeActiveAdmin(Telefono.amministratore(this))
             }
