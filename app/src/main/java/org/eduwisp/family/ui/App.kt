@@ -112,6 +112,7 @@ fun richiesti(r: Regole): List<Permesso> = buildList {
     }
     if (r.protetta) add(Permesso.AMMINISTRATORE)
     if (r.bloccaChiamate) add(Permesso.CHIAMATE)
+    if (r.filtroWeb.attivo) add(Permesso.FILTRO_WEB)
 }
 
 /** Minuti per difetto; [perEccesso] per il tempo che resta (mai «59» quando non si è usato nulla). */
@@ -281,6 +282,7 @@ private fun info(p: Permesso) = when (p) {
     Permesso.AMMINISTRATORE -> InfoPermesso(Icons.Default.Lock, R.string.perm_admin, R.string.perm_admin_perche, R.string.perm_admin_come)
     Permesso.BATTERIA -> InfoPermesso(Icons.Default.Settings, R.string.perm_batteria, R.string.perm_batteria_perche, R.string.perm_batteria_come)
     Permesso.CHIAMATE -> InfoPermesso(Icons.Default.Phone, R.string.perm_chiamate, R.string.perm_chiamate_perche, R.string.perm_chiamate_come)
+    Permesso.FILTRO_WEB -> InfoPermesso(Icons.Default.Lock, R.string.perm_filtro, R.string.perm_filtro_perche, R.string.perm_filtro_come)
 }
 
 /** Un permesso alla volta, con il perché e cosa toccare; si va avanti da soli quando è attivo. */
@@ -467,6 +469,17 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
         // Solo se il genitore blocca le chiamate e il telefono può farlo davvero.
         if (r.bloccaChiamate && Telefono.statoChiamate(ctx) != Telefono.CHIAMATE_NON_SUPPORTATE) {
             item { Scheda(stringResource(R.string.chiamate)) { PuoiChiamare(r) } }
+        }
+        if (r.filtroWeb.attivo) {
+            // Mai nascosto (ADR-0042): il figlio vede cosa è bloccato per lui.
+            item {
+                Scheda(stringResource(R.string.filtro_web)) {
+                    val nomi = r.filtroWeb.categorie.map { r.filtroWeb.nomiCategorie[it] ?: it }
+                    Text(if (nomi.isEmpty()) stringResource(R.string.filtro_web_solo_siti) else stringResource(R.string.filtro_web_categorie, nomi.joinToString(", ")))
+                    if (r.filtroWeb.ricercaSicura.isNotEmpty()) Text(stringResource(R.string.filtro_web_ricerca_sicura), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.filtro_web_chiedi), style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         item {
             Scheda(stringResource(R.string.chi_vede)) {

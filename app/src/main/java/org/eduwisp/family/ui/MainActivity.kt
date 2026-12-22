@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -27,6 +28,7 @@ import org.eduwisp.family.BuildConfig
 import org.eduwisp.family.R
 import org.eduwisp.family.Telefono
 import org.eduwisp.family.api.Esito
+import org.eduwisp.family.filtro.VpnFiltro
 import org.eduwisp.family.regole.CollegaQr
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.servizio.Guardiano
@@ -53,7 +55,7 @@ data class Stato(
     val server: String,
 )
 
-enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, ACCESSIBILITA, AMMINISTRATORE, BATTERIA, CHIAMATE }
+enum class Permesso { NOTIFICHE, POSIZIONE, POSIZIONE_SEMPRE, ACCESSIBILITA, AMMINISTRATORE, BATTERIA, CHIAMATE, FILTRO_WEB }
 
 class MainActivity : ComponentActivity() {
     private val archivio by lazy { Archivio(this) }
@@ -142,6 +144,7 @@ class MainActivity : ComponentActivity() {
         Permesso.BATTERIA to Telefono.senzaRisparmioBatteria(this),
         // Dove non si può bloccare non c'è niente da attivare: il genitore lo legge nella sua app.
         Permesso.CHIAMATE to (Telefono.statoChiamate(this) != Telefono.CHIAMATE_DA_ATTIVARE),
+        Permesso.FILTRO_WEB to VpnFiltro.permessa(this),
     )
 
     private fun ricalcola() {
@@ -248,6 +251,7 @@ class MainActivity : ComponentActivity() {
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Telefono.amministratore(this))
                         .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_spiegazione)),
                 )
+                Permesso.FILTRO_WEB -> VpnService.prepare(this)?.let { ruolo.launch(it) } ?: ServizioControllo.avvia(this, subito = true)
                 Permesso.CHIAMATE -> if (Build.VERSION.SDK_INT >= 29) {
                     ruolo.launch(getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION))
                 }

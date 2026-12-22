@@ -135,6 +135,17 @@ class FamilyApi(
 
     fun chiediRimozione(): Esito<Regole> = chiama("POST", "rimozione", JSONObject()) { Regole.da(JSONObject(it)) }
 
+    /** Sito bloccato dal filtro web (ADR-0042): solo il nome e la categoria, mai la pagina. */
+    fun sitoBloccato(sito: String, categoria: String): Esito<Unit> =
+        chiama("POST", "filtro-web/bloccato", JSONObject().put("sito", sito).put("categoria", categoria)) { }
+
+    fun chiediSito(sito: String, nota: String = ""): Esito<Unit> =
+        chiama("POST", "filtro-web/richiesta", JSONObject().put("sito", sito).put("nota", nota)) { }
+
+    /** Solo dai 18 anni: il ragazzo tiene o spegne il filtro. */
+    fun filtroDaAdulto(resta: Boolean): Esito<Regole> =
+        chiama("POST", "filtro-web/da-adulto", JSONObject().put("resta", resta)) { Regole.da(JSONObject(it)) }
+
     fun consensoPosizione(consenso: Boolean): Esito<Regole> =
         chiama("POST", "consenso-posizione", JSONObject().put("consenso", consenso)) { Regole.da(JSONObject(it)) }
 }

@@ -181,4 +181,21 @@
         <item quantity="other">Night starts in %1$d minutes and the device stops.</item>
     </plurals>
     <string name="collega_fallito">Pairing failed: %1$s. Server used: %2$s. If the parent sees a different server under the code, type it below in «Advanced options».</string>
+    <!-- Age-based web filter (ADR-0042) -->
+    <string name="perm_filtro">Website filter</string>
+    <string name="perm_filtro_perche">Your family chose which kinds of websites to block for your age. The filter only looks at website names, not the pages you read, and does not save your browsing.</string>
+    <string name="perm_filtro_come">Tap “Turn on” and accept the VPN connection request: it is a local VPN, on the phone, and it does not send your traffic to any server.</string>
+    <string name="filtro_web">Website filter</string>
+    <string name="filtro_web_categorie">Blocked for you: %1$s.</string>
+    <string name="filtro_web_solo_siti">Only the websites chosen by your family are blocked.</string>
+    <string name="filtro_web_ricerca_sicura">Safe search on for Google, YouTube, Bing and DuckDuckGo.</string>
+    <string name="filtro_web_chiedi">If you need a website, you can ask to open it from the notification.</string>
+    <string name="canale_filtro">Blocked websites</string>
+    <string name="canale_filtro_descrizione">When the filter blocks a website</string>
+    <string name="sito_bloccato_titolo">Website blocked</string>
+    <string name="sito_bloccato_testo">%1$s (%2$s)</string>
+    <string name="chiedi_di_aprirlo">Ask to open it</string>
+    <string name="richiesta_sito_inviata">You asked to open %1$s: your family decides.</string>
+    <string name="richiesta_sito_errore">Could not ask to open %1$s. Try again later.</string>
+    <string name="categoria_genitore">blocked by your family</string>
 </resources>

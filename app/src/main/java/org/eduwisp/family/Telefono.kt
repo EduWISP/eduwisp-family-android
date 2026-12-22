@@ -30,6 +30,7 @@ object Telefono {
     const val ACCESSIBILITA = "accessibility"
     const val POSIZIONE = "location"
     const val NOTIFICHE = "notification"
+    const val FILTRO_WEB = "web_filter"
 
     fun amministratore(ctx: Context) = ComponentName(ctx, Amministratore::class.java)
 
@@ -69,7 +70,11 @@ object Telefono {
         ACCESSIBILITA to accessibilitaAttiva(ctx),
         POSIZIONE to (posizionePermessa(ctx) && posizioneSempre(ctx) && posizioneAccesa(ctx)),
         NOTIFICHE to notificheAttive(ctx),
-    )
+    ) + filtroWeb(ctx)
+
+    /** Solo se il filtro web è acceso per il figlio (ADR-0042): la VPN deve essere in funzione. */
+    private fun filtroWeb(ctx: Context): Map<String, Boolean> =
+        if (Archivio(ctx).regole.filtroWeb.attivo) mapOf(FILTRO_WEB to org.eduwisp.family.filtro.VpnFiltro.inFunzione) else emptyMap()
 
     /** Schermata iniziale e app per telefonare (cambia con la marca): non contano e non si bloccano mai. */
     fun avvio(ctx: Context): Set<String> =

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 package org.eduwisp.family.regole
 
+import org.eduwisp.family.filtro.FiltroWeb
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -58,6 +59,8 @@ data class Regole(
     /** Chiamate in uscita solo verso emergenze e [numeriConsentiti]. */
     val bloccaChiamate: Boolean = false,
     val numeriConsentiti: List<Contatto> = emptyList(),
+    /** Filtro web per età (ADR-0042). */
+    val filtroWeb: FiltroWeb = FiltroWeb(),
 ) {
     /** Le protezioni contro la disinstallazione valgono solo per i minorenni non «liberati». */
     val protetta: Boolean get() = !maggiorenne && !rimozioneConsentita
@@ -95,6 +98,7 @@ data class Regole(
         .put("maggiorenne", maggiorenne)
         .put("consenso_posizione", consensoPosizione ?: JSONObject.NULL)
         .put("rimozione_consentita", rimozioneConsentita)
+        .put("filtro_web", filtroWeb.json())
 
     companion object {
         private fun ora(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
@@ -136,6 +140,7 @@ data class Regole(
             numeriConsentiti = j.optJSONArray("numeri_consentiti")?.let { a ->
                 (0 until a.length()).map { i -> a.getJSONObject(i).let { Contatto(it.getString("nome"), it.getString("numero")) } }
             }.orEmpty(),
+            filtroWeb = FiltroWeb.da(j.optJSONObject("filtro_web")),
         )
 
         private fun JSONArray?.stringhe(): List<String> =
