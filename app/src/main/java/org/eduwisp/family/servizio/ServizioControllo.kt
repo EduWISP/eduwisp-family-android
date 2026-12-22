@@ -28,6 +28,8 @@ import org.eduwisp.family.Telefono
 import org.eduwisp.family.api.Esito
 import org.eduwisp.family.api.Posizione
 import org.eduwisp.family.api.UsoApp
+import org.eduwisp.family.filtro.Liste
+import org.eduwisp.family.filtro.VpnFiltro
 import org.eduwisp.family.regole.Decisore
 import org.eduwisp.family.ui.MainActivity
 
@@ -225,6 +227,9 @@ class ServizioControllo : Service(), LocationListener {
                 archivio.regole = r.valore
                 // Da device owner: restrizioni e permessi seguono le regole (ADR-0039).
                 Proprietario.applica(this, archivio)
+                // Filtro web (ADR-0042): liste cambiate, poi la VPN rilegge le regole.
+                Liste.aggiorna(this, archivio.server, archivio.token, r.valore.filtroWeb)
+                VpnFiltro.allinea(this, r.valore.filtroWeb.attivo)
                 // Il genitore ha autorizzato proprio la versione pronta e verificata: la si installa.
                 aggiornamento?.let { if (r.valore.aggiornamentoAutorizzato == it.versione) Aggiornamenti.installa(this, it.file) }
                 aggiornaAscolto()

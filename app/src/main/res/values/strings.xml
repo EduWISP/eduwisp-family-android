@@ -187,4 +187,21 @@
         <item quantity="other">Tra %1$d minuti inizia la notte e il dispositivo si ferma.</item>
     </plurals>
     <string name="collega_fallito">Collegamento non riuscito: %1$s. Server usato: %2$s. Se il genitore vede un server diverso sotto il codice, scrivilo qui sotto in «Opzioni avanzate».</string>
+    <!-- Filtro web per età (ADR-0042) -->
+    <string name="perm_filtro">Filtro dei siti</string>
+    <string name="perm_filtro_perche">La tua famiglia ha scelto quali tipi di siti bloccare per la tua età. Il filtro guarda solo i nomi dei siti, non le pagine che leggi, e non salva la tua navigazione.</string>
+    <string name="perm_filtro_come">Tocca «Attiva» e conferma la richiesta di connessione VPN: è una VPN locale, sul telefono, non manda il tuo traffico a nessun server.</string>
+    <string name="filtro_web">Filtro dei siti</string>
+    <string name="filtro_web_categorie">Bloccati per te: %1$s.</string>
+    <string name="filtro_web_solo_siti">Bloccati solo i siti scelti dalla tua famiglia.</string>
+    <string name="filtro_web_ricerca_sicura">Ricerca sicura attiva su Google, YouTube, Bing e DuckDuckGo.</string>
+    <string name="filtro_web_chiedi">Se un sito ti serve, dalla notifica puoi chiedere di aprirlo.</string>
+    <string name="canale_filtro">Siti bloccati</string>
+    <string name="canale_filtro_descrizione">Quando il filtro blocca un sito</string>
+    <string name="sito_bloccato_titolo">Sito bloccato</string>
+    <string name="sito_bloccato_testo">%1$s (%2$s)</string>
+    <string name="chiedi_di_aprirlo">Chiedi di aprirlo</string>
+    <string name="richiesta_sito_inviata">Hai chiesto di aprire %1$s: decide la tua famiglia.</string>
+    <string name="richiesta_sito_errore">Non è stato possibile chiedere di aprire %1$s. Riprova più tardi.</string>
+    <string name="categoria_genitore">bloccato dalla tua famiglia</string>
 </resources>

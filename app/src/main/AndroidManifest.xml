@@ -186,5 +186,22 @@
         <receiver
             android:name=".servizio.AggiornamentoReceiver"
             android:exported="false" />
+
+        <!-- Filtro web per età (ADR-0042): VPN locale che vede solo le richieste DNS. -->
+        <service
+            android:name=".filtro.VpnFiltro"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
+                android:value="true" />
+        </service>
+
+        <receiver
+            android:name=".filtro.AvvisoSito"
+            android:exported="false" />
     </application>
 </manifest>

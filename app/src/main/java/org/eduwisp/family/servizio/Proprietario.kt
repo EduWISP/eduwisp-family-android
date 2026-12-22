@@ -60,6 +60,10 @@ object Proprietario {
             // DNS privato su «automatico»: nessun server scelto a mano aggira i filtri.
             if (protetta && Build.VERSION.SDK_INT >= 29) dpm.setGlobalPrivateDnsModeOpportunistic(admin)
             dpm.setUninstallBlocked(admin, ctx.packageName, protetta)
+            // Filtro web (ADR-0042): VPN sempre accesa, avviata dal sistema anche dopo il
+            // riavvio. Senza «lockdown»: la VPN porta solo il DNS, e con le impostazioni VPN
+            // bloccate il figlio non la spegne comunque.
+            vpnSempre(dpm, admin, ctx, archivio.collegato && regole.filtroWeb.attivo && protetta)
 
             val concedi = archivio.collegato && regole.posizione && !regole.maggiorenne
             val stato = if (concedi) DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED
@@ -78,6 +82,7 @@ object Proprietario {
         try {
             for (r in RESTRIZIONI) dpm.clearUserRestriction(admin, r)
             dpm.setUninstallBlocked(admin, ctx.packageName, false)
+            vpnSempre(dpm, admin, ctx, false)
             for (p in PERMESSI) {
                 dpm.setPermissionGrantState(admin, ctx.packageName, p, DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT)
             }
@@ -85,6 +90,20 @@ object Proprietario {
             dpm.clearDeviceOwnerApp(ctx.packageName)
         } catch (e: SecurityException) {
             Log.w(TAG, "device owner: ${e.message}")
+        }
+    }
+
+    private fun vpnSempre(dpm: DevicePolicyManager, admin: android.content.ComponentName, ctx: Context, accesa: Boolean) {
+        try {
+            if (accesa) {
+                dpm.setAlwaysOnVpnPackage(admin, ctx.packageName, false)
+            } else if (dpm.getAlwaysOnVpnPackage(admin) == ctx.packageName) {
+                dpm.setAlwaysOnVpnPackage(admin, null, false)
+            }
+        } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+            Log.w(TAG, "VPN sempre accesa: ${e.message}")
+        } catch (e: UnsupportedOperationException) {
+            Log.w(TAG, "VPN sempre accesa: ${e.message}") // dispositivo senza VPN
         }
     }
 }
