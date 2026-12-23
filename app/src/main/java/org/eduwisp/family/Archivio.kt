@@ -128,7 +128,7 @@ class Archivio(context: Context) {
     fun api() = FamilyApi(server, { token })
 
     companion object {
-        const val SERVER_PREDEFINITO = "https://demo.eduwisp.org"
+        const val SERVER_PREDEFINITO = "https://demo-family.eduwisp.org"
         const val SBLOCCO_MS = 5 * 60_000L
     }
 }

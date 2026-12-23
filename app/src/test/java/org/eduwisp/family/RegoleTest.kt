@@ -140,9 +140,9 @@ class RegoleTest {
 
     @Test
     fun qrDelGenitore() {
-        val ok = "eduwisp:collega?server=https%3A%2F%2Fdemo.eduwisp.org&codice=ABCDEFGH23"
-        assertEquals("https://demo.eduwisp.org" to "ABCDEFGH23", CollegaQr.leggi(ok))
-        val locale = ok.replace("https%3A%2F%2Fdemo.eduwisp.org", "http%3A%2F%2F127.0.0.1%3A8000")
+        val ok = "eduwisp:collega?server=https%3A%2F%2Fdemo-family.eduwisp.org&codice=ABCDEFGH23"
+        assertEquals("https://demo-family.eduwisp.org" to "ABCDEFGH23", CollegaQr.leggi(ok))
+        val locale = ok.replace("https%3A%2F%2Fdemo-family.eduwisp.org", "http%3A%2F%2F127.0.0.1%3A8000")
         assertNull(CollegaQr.leggi(locale))
         assertEquals("http://127.0.0.1:8000", CollegaQr.leggi(locale, debug = true)?.first)
         for (q in listOf(null, "", "https://example.org", "eduwisp:collega?", ok.dropLast(1), ok.replace("https", "http"), "eduwisp:collega?server=%zz&codice=ABCDEFGH23")) {
