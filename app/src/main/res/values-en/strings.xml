@@ -198,4 +198,13 @@
     <string name="richiesta_sito_inviata">You asked to open %1$s: your family decides.</string>
     <string name="richiesta_sito_errore">Could not ask to open %1$s. Try again later.</string>
     <string name="categoria_genitore">blocked by your family</string>
+    <!-- Nomi delle categorie del filtro web (ADR-0042), per chiave -->
+    <string name="fw_cat_adulti">adult content</string>
+    <string name="fw_cat_azzardo">gambling</string>
+    <string name="fw_cat_incontri">dating sites</string>
+    <string name="fw_cat_chat">anonymous chat</string>
+    <string name="fw_cat_social">social networks</string>
+    <string name="fw_cat_armi">weapons and dangerous material</string>
+    <string name="fw_cat_droghe">drugs</string>
+    <string name="fw_cat_violenza">violence</string>
 </resources>

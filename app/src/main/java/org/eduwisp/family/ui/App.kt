@@ -474,7 +474,7 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
             // Mai nascosto (ADR-0042): il figlio vede cosa è bloccato per lui.
             item {
                 Scheda(stringResource(R.string.filtro_web)) {
-                    val nomi = r.filtroWeb.categorie.map { r.filtroWeb.nomiCategorie[it] ?: it }
+                    val nomi = r.filtroWeb.categorie.map { org.eduwisp.family.filtro.nomeCategoria(ctx, it, r.filtroWeb.nomiCategorie[it]) }
                     Text(if (nomi.isEmpty()) stringResource(R.string.filtro_web_solo_siti) else stringResource(R.string.filtro_web_categorie, nomi.joinToString(", ")))
                     if (r.filtroWeb.ricercaSicura.isNotEmpty()) Text(stringResource(R.string.filtro_web_ricerca_sicura), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.filtro_web_chiedi), style = MaterialTheme.typography.bodySmall)

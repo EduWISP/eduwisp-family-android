@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Filtro web: i nomi delle categorie seguono la lingua del telefono (prima arrivavano dal server sempre in italiano). / *Web filter: category names follow the phone language.*
+
 ## 1.0.0 — 23 dicembre 2026
 
 Versione di prova, solo dati di esempio. / *Test release, example data only.*
