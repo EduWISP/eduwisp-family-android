@@ -213,4 +213,6 @@
     <string name="fw_cat_armi">armi e materiale pericoloso</string>
     <string name="fw_cat_droghe">droghe</string>
     <string name="fw_cat_violenza">violenza</string>
+    <string name="nuova_protezione">Nuova protezione da attivare</string>
+    <string name="piu_tardi">Più tardi</string>
 </resources>
