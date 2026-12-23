@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Strumenti di build aggiornati: Gradle 9.9.4, Android Gradle Plugin 9.5.3 (Kotlin integrato), Kotlin 2.5.0, Compose BOM 2026.12.00, compileSdk 37.1 (targetSdk invariato). / *Build tools updated: Gradle 9.9.4, AGP 9.5.3 with built-in Kotlin, Kotlin 2.5.0, Compose BOM 2026.12.00, compileSdk 37.1; targetSdk unchanged.*
+
 ## 1.0.0 — 23 dicembre 2026
 
 Versione di prova, solo dati di esempio. / *Test release, example data only.*
