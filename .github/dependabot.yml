@@ -5,6 +5,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # CodeQL analizza Kotlin solo sotto la 2.4.30: si sale quando lo supporta.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">=2.4.30"]
+      - dependency-name: "kotlin"
+        versions: [">=2.4.30"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
