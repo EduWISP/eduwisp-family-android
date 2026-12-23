@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+## 1.1.0 — 24 dicembre 2026
+
 - Filtro web acceso dopo la configurazione (per esempio quando il figlio da maggiorenne torna sotto i 18 anni nei dati, o il genitore lo accende più tardi): il permesso VPN si chiede come passo a sé, «Nuova protezione da attivare», con «Più tardi». Prima compariva solo tra le protezioni da riattivare. / *Web filter turned on after setup: the VPN permission is asked as its own step, with «Later».*
 - Indirizzo della demo aggiornato: `demo.eduwisp.org` non esiste più, ora `demo-school.eduwisp.org` (scuola) e `demo-family.eduwisp.org` (famiglia). / *Demo address updated: `demo.eduwisp.org` no longer exists.*
 - Strumenti di build aggiornati: Gradle 9.9.4, Android Gradle Plugin 9.5.3 (Kotlin integrato), Kotlin 2.4.21 (la più recente supportata da CodeQL), Compose BOM 2026.12.00, compileSdk 37.1 (targetSdk invariato). / *Build tools updated: Gradle 9.9.4, AGP 9.5.3 with built-in Kotlin, Kotlin 2.4.21, Compose BOM 2026.12.00, compileSdk 37.1; targetSdk unchanged.*
