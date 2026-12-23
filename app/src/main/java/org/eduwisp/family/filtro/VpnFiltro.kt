@@ -162,7 +162,8 @@ class VpnFiltro : VpnService() {
         val prima = ultimiAvvisi[sito]
         if (prima != null && adesso - prima < AVVISO_OGNI_MS) return
         ultimiAvvisi[sito] = adesso
-        val nome = filtro.nomiCategorie[categoria] ?: getString(org.eduwisp.family.R.string.categoria_genitore)
+        val nome = filtro.nomiCategorie[categoria]?.let { nomeCategoria(this, categoria, it) }
+            ?: getString(org.eduwisp.family.R.string.categoria_genitore)
         AvvisoSito.mostra(this, sito, nome)
         Archivio(this).api().sitoBloccato(sito, categoria)
     }

@@ -204,4 +204,13 @@
     <string name="richiesta_sito_inviata">Hai chiesto di aprire %1$s: decide la tua famiglia.</string>
     <string name="richiesta_sito_errore">Non è stato possibile chiedere di aprire %1$s. Riprova più tardi.</string>
     <string name="categoria_genitore">bloccato dalla tua famiglia</string>
+    <!-- Nomi delle categorie del filtro web (ADR-0042), per chiave -->
+    <string name="fw_cat_adulti">contenuti per adulti</string>
+    <string name="fw_cat_azzardo">gioco d\'azzardo</string>
+    <string name="fw_cat_incontri">siti di incontri</string>
+    <string name="fw_cat_chat">chat anonime</string>
+    <string name="fw_cat_social">social network</string>
+    <string name="fw_cat_armi">armi e materiale pericoloso</string>
+    <string name="fw_cat_droghe">droghe</string>
+    <string name="fw_cat_violenza">violenza</string>
 </resources>
