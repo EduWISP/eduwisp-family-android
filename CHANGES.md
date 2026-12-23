@@ -2,10 +2,14 @@
 
 ## Non rilasciato / Unreleased
 
+## 1.0.0 — 23 dicembre 2026
+
+Versione di prova, solo dati di esempio. / *Test release, example data only.*
+
 - **Filtro web per età** (ADR-0042): VPN locale che riceve solo le richieste DNS e decide sul telefono (siti consentiti e bloccati dal genitore, liste per categoria come filtri di Bloom scaricati dal server della famiglia, ricerca sicura su Google, YouTube, Bing e DuckDuckGo, DNS cifrato dei browser spento). Le richieste consentite vanno al server DNS della rete. Un sito bloccato riceve «inesistente», il figlio riceve una notifica con «Chiedi di aprirlo» e il server il solo nome del sito (al massimo una volta all'ora per sito). Nuovo passo di configurazione «Filtro dei siti» e scheda nella schermata del figlio; protezione `web_filter`. Da device owner la VPN è sempre accesa (senza «lockdown», perché porta solo il DNS). / *Age-based web filter: local DNS-only VPN, Bloom-filter lists, safe search, notification with "ask to open it".*
 
 - **Device owner** (ADR-0039), come Family Link: se l'app è installata così (QR su un telefono appena ripristinato, oppure `adb shell dpm set-device-owner org.eduwisp.family/.servizio.Amministratore`), per un figlio minorenne e protetto blocca la configurazione di **VPN** e **DNS privato** (il DNS torna automatico), impedisce la disinstallazione e si concede da sé **posizione** (anche in sottofondo) e **notifiche**, senza finestre di sistema. Dai 18 anni, o con la rimozione consentita dal familiare, tutto torna libero e i permessi li decide il ragazzo. Alla disinstallazione consentita l'app lascia il ruolo. Il QR di provisioning può portare anche il collegamento (`eduwisp_collega`): il telefono si collega da solo alla prima apertura. Senza device owner non cambia nulla. Provato sull'emulatore (Android 15). / *Device owner mode (ADR-0039): VPN and private DNS locked, uninstall blocked, location and notifications self-granted for minors; everything released at 18 or with the parent's consent.*
-- 1.0.0-beta.1 — Prima beta della piattaforma EduWISP. / *1.0.0-beta.1 — First platform beta.*
+- Allineata alla piattaforma EduWISP 1.0. / *Aligned with EduWISP platform 1.0.*
 
 - 0.2.5 — Su Android 7.0 l'aggiornamento automatico non riusciva a scaricare il file da GitHub (certificato Let's Encrypt non riconosciuto): aggiunte le radici ISRG anche per i file delle release. / *0.2.5 — Self-update downloads work on Android 7.0.*
 - 0.2.4 — Se il collegamento con il codice non riesce, il motivo resta scritto sulla schermata insieme al server usato, e si aprono le «Opzioni avanzate» per correggerlo (prima c'era solo un avviso di pochi secondi). / *0.2.4 — Pairing errors stay on screen with the server used.*
