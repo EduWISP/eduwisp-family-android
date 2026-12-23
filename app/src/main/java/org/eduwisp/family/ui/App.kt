@@ -131,11 +131,38 @@ private val verde = Color(0xFF0F766E)
 fun FamilyApp(stato: Stato, attesa: Boolean, azioni: Azioni) {
     // Android 15 disegna sotto le barre di sistema: si lascia lo spazio.
     val modo = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)
+    // Filtro web acceso dal genitore dopo la configurazione: il permesso VPN si chiede come
+    // un passo vero, non solo come scheda da riattivare (ADR-0042). «Più tardi» vale fino alla
+    // prossima apertura dell'app; il genitore riceve comunque l'avviso del filtro spento.
+    var rinviato by rememberSaveable { mutableStateOf(false) }
+    val nuovoFiltro = stato.configurato && !rinviato && Permesso.FILTRO_WEB in richiesti(stato.regole) &&
+        stato.permessi[Permesso.FILTRO_WEB] != true
     when {
         !stato.collegato -> Collega(stato.server, attesa, azioni, modo)
         stato.regole.protetta && !stato.haPin -> NuovoPin(stato.regole, azioni.nuovoPin, modo)
         !stato.configurato -> Configurazione(stato, azioni, modo)
+        nuovoFiltro -> NuovoPasso(Permesso.FILTRO_WEB, azioni, { rinviato = true }, modo)
         else -> Principale(stato, attesa, azioni, modo)
+    }
+}
+
+/** Una protezione aggiunta dopo la configurazione: perché, come attivarla, «Più tardi». */
+@Composable
+private fun NuovoPasso(p: Permesso, azioni: Azioni, dopo: () -> Unit, modo: Modifier) {
+    val i = info(p)
+    LazyColumn(modo, verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        item { Spacer(Modifier.height(8.dp)) }
+        item { Text(stringResource(R.string.nuova_protezione), style = MaterialTheme.typography.labelLarge) }
+        item { IconaGrande(i.icona) }
+        item { Titolo(stringResource(i.titolo), centrato = true) }
+        item { Text(stringResource(i.perche), style = MaterialTheme.typography.bodyLarge) }
+        item {
+            Scheda(colore = MaterialTheme.colorScheme.secondaryContainer) {
+                Riga(Icons.Default.Info, stringResource(i.come), MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+        item { BottoneGrande(stringResource(R.string.attiva)) { azioni.chiediPermesso(p) } }
+        item { TextButton(onClick = dopo) { Text(stringResource(R.string.piu_tardi)) } }
     }
 }
 

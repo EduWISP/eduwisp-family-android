@@ -207,4 +207,6 @@
     <string name="fw_cat_armi">weapons and dangerous material</string>
     <string name="fw_cat_droghe">drugs</string>
     <string name="fw_cat_violenza">violence</string>
+    <string name="nuova_protezione">New protection to turn on</string>
+    <string name="piu_tardi">Later</string>
 </resources>

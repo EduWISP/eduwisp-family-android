@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Filtro web acceso dopo la configurazione (per esempio quando il figlio da maggiorenne torna sotto i 18 anni nei dati, o il genitore lo accende più tardi): il permesso VPN si chiede come passo a sé, «Nuova protezione da attivare», con «Più tardi». Prima compariva solo tra le protezioni da riattivare. / *Web filter turned on after setup: the VPN permission is asked as its own step, with «Later».*
+
 - Strumenti di build aggiornati: Gradle 9.9.4, Android Gradle Plugin 9.5.3 (Kotlin integrato), Kotlin 2.4.21 (la più recente supportata da CodeQL), Compose BOM 2026.12.00, compileSdk 37.1 (targetSdk invariato). / *Build tools updated: Gradle 9.9.4, AGP 9.5.3 with built-in Kotlin, Kotlin 2.5.0, Compose BOM 2026.12.00, compileSdk 37.1; targetSdk unchanged.*
 - Filtro web: i nomi delle categorie seguono la lingua del telefono (prima arrivavano dal server sempre in italiano). / *Web filter: category names follow the phone language.*
 
