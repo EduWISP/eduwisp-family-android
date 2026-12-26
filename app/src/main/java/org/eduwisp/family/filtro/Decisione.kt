@@ -40,7 +40,8 @@ fun decidi(nome: String, filtro: FiltroWeb, liste: Map<String, Bloom>): Decision
     val domini = dominiDi(n)
     if (domini.any { it in filtro.consentiti }) return Decisione.Consenti
     if (domini.any { it in filtro.bloccati }) return Decisione.Blocca(GENITORE)
-    for (c in filtro.categorie + FiltroWeb.DOH) {
+    // Le categorie silenziose per ultime: se un sito è anche in un'altra, il figlio lo sa.
+    for (c in filtro.categorie.sortedBy { it in filtro.silenziose } + FiltroWeb.DOH) {
         val b = liste[c] ?: continue
         if (domini.any { b.contiene(it) }) return Decisione.Blocca(c)
     }

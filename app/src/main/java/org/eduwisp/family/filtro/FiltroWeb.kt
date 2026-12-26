@@ -24,6 +24,8 @@ data class FiltroWeb(
     val liste: Map<String, InfoLista> = emptyMap(),
     val ricercaSicura: List<RicercaSicura> = emptyList(),
     val dohSpento: Set<String> = emptySet(),
+    /** Categorie senza notifica al figlio e senza tentativi al server (la pubblicità). */
+    val silenziose: Set<String> = emptySet(),
 ) {
     fun json(): JSONObject = JSONObject()
         .put("attivo", attivo)
@@ -39,6 +41,7 @@ data class FiltroWeb(
         )
         .put("ricerca_sicura", JSONArray(ricercaSicura.map { JSONObject().put("nomi", JSONArray(it.nomi.sorted())).put("verso", it.verso) }))
         .put("doh_spento", JSONArray(dohSpento.sorted()))
+        .put("silenziose", JSONArray(silenziose.sorted()))
 
     companion object {
         /** Categoria dei servizi di DNS cifrato: bloccati sempre, senza avvisi. */
@@ -48,12 +51,13 @@ data class FiltroWeb(
             if (j == null) return FiltroWeb()
             return FiltroWeb(
                 attivo = j.optBoolean("attivo"),
-                categorie = j.optJSONArray("categorie").stringhe(),
+                // Anche se il server ne manda una che questa versione non applica, si ignora.
+                categorie = j.optJSONArray("categorie").stringhe().filter { Funzioni.supporta(it) },
                 nomiCategorie = j.optJSONObject("nomi_categorie")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty(),
                 consentiti = j.optJSONArray("consentiti").stringhe().toSet(),
                 bloccati = j.optJSONArray("bloccati").stringhe().toSet(),
                 liste = j.optJSONObject("liste")?.let { o ->
-                    o.keys().asSequence().associateWith { k ->
+                    o.keys().asSequence().filter { Funzioni.supporta(it) }.associateWith { k ->
                         o.getJSONObject(k).let { InfoLista(it.getString("versione"), it.getLong("bit"), it.getInt("funzioni")) }
                     }
                 }.orEmpty(),
@@ -61,6 +65,7 @@ data class FiltroWeb(
                     (0 until a.length()).map { i -> a.getJSONObject(i).let { RicercaSicura(it.getJSONArray("nomi").stringhe().toSet(), it.getString("verso")) } }
                 }.orEmpty(),
                 dohSpento = j.optJSONArray("doh_spento").stringhe().toSet(),
+                silenziose = j.optJSONArray("silenziose").stringhe().toSet(),
             )
         }
 
