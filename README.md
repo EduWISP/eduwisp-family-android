@@ -34,6 +34,10 @@ App Android da installare sul **telefono personale del figlio**, se la famiglia 
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
 
+Versione per i negozi di app (Google Play, App Store), **senza il blocco della pubblicità** che i negozi vietano (ADR-0042): aggiungere `-Peduwisp.negozio=true`. L'app dichiara al server le funzioni che ha, e il genitore vede quali dispositivi non bloccano la pubblicità.
+
+*Store build without ad blocking: add `-Peduwisp.negozio=true`.*
+
 Prova sull'emulatore: [`docs/developer/`](docs/developer/). Guida per le famiglie: [`docs/user/`](docs/user/).
 
 ## Privacy

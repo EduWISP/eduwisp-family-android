@@ -18,5 +18,6 @@ fun nomeCategoria(ctx: Context, chiave: String, delServer: String?): String = wh
     "armi" -> ctx.getString(R.string.fw_cat_armi)
     "droghe" -> ctx.getString(R.string.fw_cat_droghe)
     "violenza" -> ctx.getString(R.string.fw_cat_violenza)
+    "pubblicita" -> ctx.getString(R.string.fw_cat_pubblicita)
     else -> delServer ?: chiave
 }
