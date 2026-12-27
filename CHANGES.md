@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+## 1.2.0 — 27 dicembre 2026
+
 - **Filtro web: pubblicità e tracciamento** (ADR-0042). Nuova categoria **silenziosa**: il sito si blocca senza notifica al figlio e senza tentativi al server. Se un sito è anche in un'altra categoria, vale quella (con la notifica). L'app dichiara al server le `funzioni` che sa applicare; con `-Peduwisp.negozio=true` si compila la versione per i negozi, senza blocco della pubblicità, che ignora quella categoria anche se arriva. / *Silent "ads and tracking" category; store build without it.*
 
 ## 1.1.0 — 24 dicembre 2026
