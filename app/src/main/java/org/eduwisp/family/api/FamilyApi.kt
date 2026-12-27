@@ -109,6 +109,9 @@ class FamilyApi(
             .put("versione", versione)
             .put("protezioni", JSONObject(protezioni))
             .put("chiamate", chiamate)
+            // Funzioni di questa versione dell'app (ADR-0042): la versione per i negozi non
+            // blocca la pubblicità e il server non gliela manda.
+            .put("funzioni", JSONArray(org.eduwisp.family.filtro.Funzioni.elenco))
             .put(
                 "uso",
                 JSONArray(uso.map { JSONObject().put("pacchetto", it.pacchetto).put("nome", it.nome).put("secondi", it.secondi) }),

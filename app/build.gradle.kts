@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Versione per i negozi di app (Google Play, App Store): senza le funzioni che i negozi vietano,
+// come il blocco della pubblicità di altre app (ADR-0042). Si compila con -Peduwisp.negozio=true.
+val perNegozio = providers.gradleProperty("eduwisp.negozio").orNull == "true"
+
 android {
     namespace = "org.eduwisp.family"
     compileSdk {
@@ -17,6 +21,7 @@ android {
         targetSdk = 36
         versionCode = 12
         versionName = "1.1.0"
+        buildConfigField("boolean", "BLOCCO_PUBBLICITA", (!perNegozio).toString())
     }
 
     androidResources {

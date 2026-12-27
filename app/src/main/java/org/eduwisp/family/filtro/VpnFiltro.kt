@@ -158,6 +158,7 @@ class VpnFiltro : VpnService() {
     /** Notifica al figlio e avviso al genitore, al massimo una volta all'ora per sito. */
     private fun bloccato(sito: String, categoria: String) {
         if (categoria == FiltroWeb.DOH) return // il DNS cifrato dei browser: niente avvisi
+        if (categoria in filtro.silenziose) return // pubblicità: niente notifiche né tentativi
         val adesso = System.currentTimeMillis()
         val prima = ultimiAvvisi[sito]
         if (prima != null && adesso - prima < AVVISO_OGNI_MS) return

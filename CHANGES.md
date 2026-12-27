@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- **Filtro web: pubblicità e tracciamento** (ADR-0042). Nuova categoria **silenziosa**: il sito si blocca senza notifica al figlio e senza tentativi al server. Se un sito è anche in un'altra categoria, vale quella (con la notifica). L'app dichiara al server le `funzioni` che sa applicare; con `-Peduwisp.negozio=true` si compila la versione per i negozi, senza blocco della pubblicità, che ignora quella categoria anche se arriva. / *Silent "ads and tracking" category; store build without it.*
+
 ## 1.1.0 — 24 dicembre 2026
 
 - Filtro web acceso dopo la configurazione (per esempio quando il figlio da maggiorenne torna sotto i 18 anni nei dati, o il genitore lo accende più tardi): il permesso VPN si chiede come passo a sé, «Nuova protezione da attivare», con «Più tardi». Prima compariva solo tra le protezioni da riattivare. / *Web filter turned on after setup: the VPN permission is asked as its own step, with «Later».*

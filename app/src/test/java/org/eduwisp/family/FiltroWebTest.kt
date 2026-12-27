@@ -6,6 +6,7 @@ import org.eduwisp.family.filtro.Bloom
 import org.eduwisp.family.filtro.Decisione
 import org.eduwisp.family.filtro.Dns
 import org.eduwisp.family.filtro.FiltroWeb
+import org.eduwisp.family.filtro.Funzioni
 import org.eduwisp.family.filtro.GENITORE
 import org.eduwisp.family.filtro.InfoLista
 import org.eduwisp.family.filtro.Ip
@@ -75,6 +76,30 @@ class FiltroWebTest {
         // Categoria non bloccata per questa età: la lista non conta.
         assertEquals(Decisione.Consenti, decidi("esempio.it", filtro.copy(categorie = emptyList()), liste))
         assertEquals(Decisione.Consenti, decidi("esempio.it", filtro.copy(attivo = false), liste))
+    }
+
+    @Test
+    fun pubblicitaSilenziosaDopoLeAltreCategorie() {
+        // Lo stesso vettore come lista della pubblicità e degli adulti: vince la categoria non silenziosa.
+        val f = filtro.copy(categorie = listOf("pubblicita", "adulti"), silenziose = setOf("pubblicita"))
+        val liste = mapOf("adulti" to vettore, "pubblicita" to vettore)
+        assertEquals(Decisione.Blocca("adulti"), decidi("esempio.it", f, liste))
+        val soloPub = f.copy(categorie = listOf("pubblicita"))
+        assertEquals(Decisione.Blocca("pubblicita"), decidi("esempio.it", soloPub, liste))
+    }
+
+    @Test
+    fun silenzioseLetteDalServer() {
+        val j = JSONObject(
+            """{"attivo": true, "categorie": ["adulti", "pubblicita"], "silenziose": ["pubblicita"],
+               "liste": {"pubblicita": {"versione": "v1", "bit": 32, "funzioni": 7}}}""",
+        )
+        val f = FiltroWeb.da(j)
+        // Questa build (fuori dai negozi) blocca la pubblicità.
+        assertTrue(Funzioni.elenco.contains("pubblicita"))
+        assertEquals(listOf("adulti", "pubblicita"), f.categorie)
+        assertEquals(setOf("pubblicita"), f.silenziose)
+        assertEquals(f, FiltroWeb.da(f.json()))
     }
 
     @Test
