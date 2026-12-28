@@ -98,6 +98,10 @@
 
         <!-- Schermata di blocco e richiesta del PIN: si aprono sopra le altre app. -->
         <activity
+            android:name=".ui.AiutoActivity"
+            android:exported="false"
+            android:label="@string/aiuto_titolo" />
+        <activity
             android:name=".ui.BloccoActivity"
             android:excludeFromRecents="true"
             android:exported="false"

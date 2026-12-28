@@ -157,6 +157,10 @@ class BloccoActivity : ComponentActivity() {
             if (motivo == Motivo.CHIAMATA) PuoiChiamare(r)
             Button(onClick = ::casa, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.torna_home)) }
             if (motivo.tutto || motivo == Motivo.CHIAMATA) Emergenza()
+            OutlinedButton(
+                onClick = { startActivity(Intent(this@BloccoActivity, AiutoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.aiuto_titolo)) }
         }
     }
 

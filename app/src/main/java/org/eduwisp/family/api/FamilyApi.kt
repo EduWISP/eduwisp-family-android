@@ -149,6 +149,18 @@ class FamilyApi(
     fun filtroDaAdulto(resta: Boolean): Esito<Regole> =
         chiama("POST", "filtro-web/da-adulto", JSONObject().put("resta", resta)) { Regole.da(JSONObject(it)) }
 
+    /** ADR-0043: richiesta di aiuto, solo per i familiari. */
+    fun chiediAiuto(tipo: String, testo: String, luogo: String, daQuando: String, posizione: android.location.Location?): Esito<Unit> =
+        chiama(
+            "POST",
+            "aiuto",
+            JSONObject().put("tipo", tipo).put("testo", testo.trim()).put("luogo", luogo).put("da_quando", daQuando.trim()).apply {
+                posizione?.let {
+                    put("posizione", JSONObject().put("lat", it.latitude).put("lon", it.longitude).put("accuracy", it.accuracy.toDouble()))
+                }
+            },
+        ) { }
+
     fun consensoPosizione(consenso: Boolean): Esito<Regole> =
         chiama("POST", "consenso-posizione", JSONObject().put("consenso", consenso)) { Regole.da(JSONObject(it)) }
 }
