@@ -19,8 +19,8 @@ android {
         applicationId = "org.eduwisp.family"
         minSdk = 24
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.2.0"
+        versionCode = 14
+        versionName = "1.3.0"
         buildConfigField("boolean", "BLOCCO_PUBBLICITA", (!perNegozio).toString())
     }
 

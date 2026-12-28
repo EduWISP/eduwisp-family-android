@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+## 1.3.0 — 2026-12-28
+
 - «Chiedi aiuto» (ADR-0043): pulsante nella schermata principale e in ogni schermata di blocco, anche in pausa e di notte. Tre scelte: «Sono in pericolo adesso» (112 e avviso ai genitori, con la posizione se il figlio la sceglie), «Qualcuno mi fa del male o mi prende in giro» (avviso ai genitori), «Voglio parlare con qualcuno» (19696 e 114, nessun avviso). Serve il server della famiglia con `telefono/aiuto`.
 
 ## 1.2.0 — 27 dicembre 2026
