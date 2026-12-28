@@ -375,6 +375,12 @@ private fun Principale(stato: Stato, attesa: Boolean, azioni: Azioni, modo: Modi
                 }
             }
         }
+        item {
+            OutlinedButton(
+                onClick = { ctx.startActivity(android.content.Intent(ctx, AiutoActivity::class.java)) },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(stringResource(R.string.aiuto_titolo)) }
+        }
         // Stato in una riga: tutto a posto, oppure cosa manca.
         item {
             if (mancanti.isEmpty()) {

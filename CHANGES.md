@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- «Chiedi aiuto» (ADR-0043): pulsante nella schermata principale e in ogni schermata di blocco, anche in pausa e di notte. Tre scelte: «Sono in pericolo adesso» (112 e avviso ai genitori, con la posizione se il figlio la sceglie), «Qualcuno mi fa del male o mi prende in giro» (avviso ai genitori), «Voglio parlare con qualcuno» (19696 e 114, nessun avviso). Serve il server della famiglia con `telefono/aiuto`.
+
 ## 1.2.0 — 27 dicembre 2026
 
 - **Filtro web: pubblicità e tracciamento** (ADR-0042). Nuova categoria **silenziosa**: il sito si blocca senza notifica al figlio e senza tentativi al server. Se un sito è anche in un'altra categoria, vale quella (con la notifica). L'app dichiara al server le `funzioni` che sa applicare; con `-Peduwisp.negozio=true` si compila la versione per i negozi, senza blocco della pubblicità, che ignora quella categoria anche se arriva. / *Silent "ads and tracking" category; store build without it.*
